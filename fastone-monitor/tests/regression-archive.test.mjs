@@ -1,0 +1,24 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+import {regressionArchive} from '../intranet/regression-archive.mjs';import {executionRecords} from '../intranet/task-data.mjs';
+import {caseStore} from '../intranet/case-store.mjs';import {runHistory} from '../intranet/run-history.mjs';
+test('one canonical result, immutable evidence versions, late cases counted once and private evidence retained after 90 days',async()=>{
+ const sqlite=new DatabaseSync(':memory:'),db={prepare:s=>({bind:(...a)=>({run:async()=>sqlite.prepare(s).run(...a),first:async()=>sqlite.prepare(s).get(...a),all:async()=>({results:sqlite.prepare(s).all(...a)})})})};
+ const cases=await caseStore(db,'/nonexistent-test-archive'),records=await executionRecords(db,undefined,cases);records.shared=true;
+ const request='a'.repeat(32),actor={username:'alice',role:'member'},bindings=()=>({alice:10});
+ const occurrence=(id,name,result)=>({occurrenceId:id.repeat(32),name,case_name:name,result,at:1700000000,sourceKind:'scene',scene:{path:'st/pre_sim/test/ts/scene.lst'},request,job:'99',kind:'批次'});
+ let task={request,job:'99',command:'cgen sim_batch smoke',time:1700000000,endedAt:1700000060,finished:true,state:'FAILED',result:'FAIL',resultVersion:'v1',factsAt:100,cases:[occurrence('b','fail_ts','FAIL'),occurrence('c','pass_ts','PASS')]};
+ await records.ingest([task],'alice',10);
+ const reader={tasks:async()=>({rows:(await records.snapshot('alice',10)).rows,offline:[]}),catalog:async()=> (await records.snapshot('alice',10)).rows};
+ const agent=async()=>({schema:1,request,owner:'unix-alice',job:'99',finished:true,result:task.result,resultVersion:task.resultVersion,dv:'d'.repeat(40),rtl:'e'.repeat(40),rows:task.cases.map(r=>({id:r.occurrenceId,name:r.name,status:r.result,seeds:{gseed:'1',sseed:'2'},reproduction:{command:'cgen sim '+r.name+' gseed=1 sseed=2'}}))});
+ const service=await regressionArchive(db,bindings,reader,agent);await service.sync();await service.sync();
+ assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM regression_evidence').get().n,1);
+ assert.equal((await cases.results('alice')).rows.length,2);
+ task={...task,resultVersion:'v2',factsAt:101,cases:[...task.cases,occurrence('d','late_ts','FAIL')]};await records.ingest([task],'alice',10);await service.sync();
+ assert.equal(sqlite.prepare('SELECT COUNT(*) n FROM regression_evidence').get().n,2);assert.equal((await cases.results('alice')).rows.length,3);
+ const data=await service.get(actor,new URLSearchParams({request}));assert.equal(data.resultVersion,'v2');assert.equal(data.rows.length,3);assert.equal(data.historical,false);assert.equal(data.rows[0].seeds.gseed,'1');
+ assert.equal(data.owner,'alice');assert.equal(data.executionLogin,'unix-alice');
+ await assert.rejects(service.get({username:'bob',role:'member'},new URLSearchParams({owner:'alice',request})),{code:403});
+ const history=await runHistory(db,bindings,reader.tasks,agent,()=>1900000000,records);await history.sync();
+ const list=await history.list(actor,new URLSearchParams());assert.equal(list.total,1);assert.equal(list.rows[0].expiresAt,null);assert.equal(list.rows[0].coreRetained,true);
+ assert.equal((await cases.results('alice')).rows.length,3);
+});

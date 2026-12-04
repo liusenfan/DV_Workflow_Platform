@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Submit with sbatch and save this user's invocation, keyed by Slurm job ID."""
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+
+args = sys.argv[1:]
+if args[:1] == ['sbatch']:
+    args = args[1:]
+started = int(time.time())
+proc = subprocess.Popen(['sbatch']+args,stdout=subprocess.PIPE)
+jid = None
+for line in proc.stdout:
+    sys.stdout.buffer.write(line)
+    sys.stdout.buffer.flush()
+    match = re.fullmatch(rb'(?:Submitted batch job )?(\d+)(?:;[\w.-]+)?',line.strip())
+    if match and jid is None:
+        jid = match.group(1).decode()
+rc = proc.wait()
+if jid:
+    try:
+        folder = Path.home()/'.local/state/fastone-monitor/submissions'
+        folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w',dir=str(folder),delete=False) as f:
+            json.dump(dict(time=started,cwd=os.getcwd(),command=' '.join(shlex.quote(a) for a in ['sbatch']+args)),f)
+        os.replace(f.name,str(folder/(jid+'.json')))
+    except OSError:
+        print('fastone-submit: could not save submission metadata',file=sys.stderr)
+sys.exit(rc)

@@ -1,0 +1,71 @@
+#native-bugs{min-width:0;line-break:strict}
+#native-bugs [hidden]{display:none}
+#native-bugs .pb-return{display:inline-block;margin-bottom:10px;color:var(--blue);font-size:13px}
+#native-bugs #project-bugs{display:grid;gap:14px;min-width:0}
+#native-bugs :is(h2,h3,h4,p,ul,ol,pre){margin-block:0}
+#native-bugs h2{font-size:18px;font-weight:600}
+#native-bugs h3{font-size:16px;font-weight:600}
+#native-bugs h4{font-size:14px;font-weight:600}
+#native-bugs :is(.pb-weekly,#pb-detail,#pb-form,#pb-git-box){
+  min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
+}
+#native-bugs .pb-week-head,#native-bugs .pb-toolbar,#native-bugs .pb-commands,
+#native-bugs .pb-actions,#native-bugs .actions{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+}
+#native-bugs .pb-week-head{justify-content:space-between}
+#native-bugs .pb-date-range{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+#native-bugs .pb-date-range>span{padding-bottom:8px;color:var(--muted);font-size:13px}
+#native-bugs .pb-date-range input{width:154px;font-variant-numeric:tabular-nums}
+#native-bugs #pb-date-error{padding-top:8px;color:var(--muted);font-size:13px}
+#native-bugs .pb-weekly ol{display:grid;gap:4px;padding:8px 0 7px 1.7em}
+#native-bugs .pb-weekly li::marker{color:var(--muted);font-size:13px}
+#native-bugs .pb-line{display:flex;align-items:baseline;gap:10px}
+#native-bugs .pb-line>span:first-child{flex:none;font-size:14px;color:var(--muted)}
+#native-bugs .pb-modules{display:flex;flex-wrap:wrap;gap:2px 5px}
+#native-bugs #pb-week-note,#native-bugs #pb-notice{color:var(--muted);font-size:13px}
+#native-bugs #pb-week-detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+#native-bugs #pb-week-detail .scroll{margin-top:8px}
+#native-bugs .pb-toolbar{align-items:flex-end;justify-content:space-between}
+#native-bugs .pb-filters,#native-bugs #pb-fields{display:grid;gap:8px 14px;min-width:0}
+#native-bugs .pb-filters{flex:1 1 420px;max-width:680px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#native-bugs #pb-fields{grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr))}
+#native-bugs label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:13px}
+#native-bugs input,#native-bugs select{
+  width:100%;min-width:0;min-height:34px;padding:5px 8px;border:1px solid #394e64;border-radius:5px;
+  background:#0d1928;color:var(--ink);font:inherit;
+}
+#native-bugs .pb-week-head select{width:auto;max-width:100%;font-size:13px}
+#native-bugs button{border:1px solid #344b63;border-radius:5px;padding:5px 10px;color:#d9e8f8;background:#17283a;font:inherit;font-size:13px}
+#native-bugs button:hover{border-color:#6083a6}
+#native-bugs button:disabled{opacity:.55;cursor:default}
+#native-bugs :is(.pb-stat,td button){
+  min-height:0;border:0;border-radius:0;padding:0;background:transparent;color:var(--blue);text-align:left;
+}
+#native-bugs .pb-stat{font:inherit}
+#native-bugs :is(.pb-stat,td button):hover,#native-bugs .pb-stat[aria-expanded="true"]{text-decoration:underline;text-underline-offset:2px}
+#native-bugs #pb-create,#native-bugs button[type="submit"]{background:#1c3653;border-color:#395b80;color:#d2e9ff}
+#native-bugs .scroll{max-width:100%;border:1px solid var(--line);border-radius:6px}
+#native-bugs :is(th,td){padding:6px 10px;vertical-align:top;font-size:13px}
+#native-bugs th{font-size:12px}
+#native-bugs td:last-child{white-space:normal;min-width:12em;overflow-wrap:anywhere}
+#native-bugs tr:first-child th{border-top:0}
+#native-bugs #pb-detail,#native-bugs #pb-form,#native-bugs #pb-git-form{display:grid;gap:9px}
+#native-bugs #pb-detail{scroll-margin-top:65px}
+#native-bugs #pb-detail summary{cursor:pointer}
+#native-bugs #pb-detail pre{max-width:100%;padding:7px 10px;color:#cbdcee;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+#native-bugs #pb-write-status{white-space:pre-wrap;overflow-wrap:anywhere}
+#native-bugs #pb-write-status:empty,#native-bugs #pb-git-msg:empty{display:none}
+#native-bugs #pb-git-form{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+#native-bugs #pb-git-form :is(label,p){grid-column:1/-1}
+#native-bugs #pb-git-form label{max-width:36em}
+#native-bugs #pb-git-form a{color:var(--blue);font-size:13px}
+#native-bugs #pb-git-form p{color:var(--muted);font-size:13px}
+#native-bugs [hidden][id],#native-bugs label[hidden]{display:none}
+@media(max-width:660px){
+  #native-bugs .pb-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #native-bugs .pb-filters label:first-child{grid-column:1/-1}
+  #native-bugs :is(.pb-weekly,#pb-detail,#pb-form,#pb-git-box){padding:11px}
+  #native-bugs #pb-git-form{display:flex;flex-wrap:wrap}
+  #native-bugs #pb-git-form :is(label,p){width:100%;max-width:none}
+}

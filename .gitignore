@@ -1,0 +1,36 @@
+# Credentials and local deployment state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.sqlite*
+*.db
+*-wal
+*-shm
+bindings.json
+activation.sha256
+github-vault-key
+ssh-destination.txt
+state/
+config/
+regressions/
+case-results/
+vendor/
+# Generated output and caches
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/
+dist/
+*.log
+*.zip
+*.tar.gz
+*.fsdb
+*.vcd
+obj_dir/
+fastone-monitor/intranet/ts-blueprint-sim
+fastone-monitor/intranet/ts-reference.tsv
+fastone-monitor/intranet/ts-whole.json
+fastone-monitor/intranet/ts-credit-example.json

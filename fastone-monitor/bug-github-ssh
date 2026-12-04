@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+# Git 1.8 launches GIT_SSH directly. Keep the github.com host alias for the user's identity.
+for arg do
+    if [ "$arg" = git@github.com ]; then
+        keys=$(dirname "$0")/bug-github-known-hosts
+        exec /usr/bin/ssh -o HostName=ssh.github.com -p 443 -o HostKeyAlias=github.com \
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$keys" -o CheckHostIP=no \
+            -o BatchMode=yes -o ConnectTimeout=8 -o ConnectionAttempts=1 -o UpdateHostKeys=no "$@"
+    fi
+done
+exec /usr/bin/ssh "$@"

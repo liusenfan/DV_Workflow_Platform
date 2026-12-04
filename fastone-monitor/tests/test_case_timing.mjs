@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {caseIndex,runRef} from '../intranet/case-tree.mjs';
+import {summary} from '../intranet/case-results.mjs';
+const path='st/pre_sim/test/ts/scene.lst',manual='st/pre_sim/test/ts/manual.lst';
+const catalog={files:{[path]:[{name:'credit',kind:'scene'}],[manual]:[{name:'credit',kind:'native'}]}};
+const row=(result,at,seconds,extra={})=>({name:'credit',sourceKind:'scene',scene:{path},result,at,durationSeconds:seconds,durationSource:'cgen-rtl-batch-v1',job:String(at),owner:'alice',...extra});
+const records=[row('PASS',10,555),row('FAIL',20,2),row('PASS',30,null),row('PASS',40,300,{sourceKind:'native',scene:{path:manual}})];
+const entries=[...caseIndex(catalog,records.map(runRef)).entries.values()];
+assert.equal(entries[0].durationReference.seconds,555);assert.equal(entries[0].durationReference.job,'10');assert.equal(entries[0].count,3);
+assert.equal(entries[1].durationReference.seconds,300);
+assert.equal(summary(row('PASS',10,555)).durationSeconds,555);
+assert.equal(summary(row('PASS',10,Infinity)).durationSeconds,undefined);
+assert.equal(summary(row('PASS',10,-1)).durationSeconds,undefined);
+assert.equal(summary(row('PASS',10,0)).durationSeconds,0);
+assert.equal(summary({...row('PASS',10,555),tail:'private',token:'private'}).tail,undefined);
+const onlyFail=[...caseIndex(catalog,[runRef(row('FAIL',20,2))]).entries.values()][0];assert.equal(onlyFail.durationReference,undefined);
+console.log('PASS latest valid PASS reference, source separation, missing/zero/invalid times, public projection.');

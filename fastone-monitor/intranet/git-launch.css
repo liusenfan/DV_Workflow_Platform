@@ -1,0 +1,79 @@
+#modal:has(#git-launch[data-mode]){
+  --git-block-gap:20px;
+  --git-field-gap:6px;
+  width:min(720px,calc(100vw - 32px));
+  max-height:92dvh;
+  padding:24px;
+  overflow:auto;
+}
+#modal:has(#ops-form){width:min(860px,94vw)}
+#ops-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+#ops-form label{display:grid;gap:7px;min-width:0;font-size:13px;color:var(--muted)}
+#ops-form input,#ops-form select{width:100%;min-width:0;box-sizing:border-box;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px;font:inherit}
+#ops-form>label:has([name=repo]),#ops-form>[data-sim-editor],#ops-form>.empty,#ops-form>[role=status],#op-week,#op-git{grid-column:1/-1}
+#op-git{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;border:1px solid var(--line);border-radius:6px}
+#op-git small{grid-column:1/-1;line-height:1.6;color:var(--muted)}
+#ops-form [hidden]{display:none!important}
+#ops-form .empty{margin:0;line-height:1.6}
+@media(max-width:620px){#ops-form,#op-git{grid-template-columns:1fr}}
+#modal:has(#git-launch[data-mode]) .dialog-head{margin:0 0 var(--git-block-gap)}
+#git-launch[data-mode]{
+  --git-rule:#334659;
+  --git-muted:#b0bfd1;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:var(--git-block-gap);
+  margin:0;
+  font-size:14px;
+}
+#git-launch[data-mode] .git-inputs,#git-launch[data-mode] .git-repos{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--git-block-gap);
+}
+#git-launch[data-mode] label{margin:0;font-size:13px}
+#git-launch[data-mode] > label{display:grid;gap:var(--git-field-gap);min-width:0}
+#git-launch[data-mode] .git-inputs>label{display:grid;gap:var(--git-field-gap);min-width:0}
+#git-launch[data-mode] .git-resources{display:grid;grid-template-columns:minmax(0,2fr) minmax(140px,1fr);gap:var(--git-block-gap)}
+#git-launch[data-mode] .git-resources label{display:grid;gap:var(--git-field-gap);min-width:0}
+#git-launch[data-mode] #git-cores-help{color:var(--git-muted);font-size:12px;line-height:1.6;margin-top:calc(8px - var(--git-block-gap))}
+#git-launch[data-mode] #git-cores-help:empty{display:none}
+#git-launch[data-mode] > button,#git-launch[data-mode] #git-update{justify-self:start}
+#git-launch[data-mode] .git-picker{position:relative;min-width:0}
+#git-launch[data-mode] .git-picker label{margin-bottom:var(--git-field-gap)}
+#git-launch[data-mode] .git-ref-control{display:flex;min-width:0;align-items:stretch}
+#git-launch[data-mode] .git-picker .git-ref-control input{min-width:0;margin:0;border-radius:5px 0 0 5px}
+#git-launch[data-mode] .git-dropdown{flex:0 0 32px;border:1px solid #3c5066;border-left:0;border-radius:0 5px 5px 0;background:#1a2b3d;color:#b9d7f5}
+#git-launch[data-mode] .git-branch-list{position:absolute;z-index:2;left:0;right:0;max-height:200px;overflow-y:auto;margin:3px 0 0;padding:3px;border:1px solid #496076;border-radius:5px;background:#132234;box-shadow:0 5px 15px #0006;list-style:none}
+#git-launch[data-mode] .git-branch-list li{padding:5px 7px;font:12px/1.45 var(--mono);cursor:pointer;overflow-wrap:anywhere}
+#git-launch[data-mode] .git-branch-list li:hover,#git-launch[data-mode] .git-branch-list li[aria-selected=true]{background:#294360;color:#d8edff}
+#git-launch[data-mode] .git-list-note{display:block;margin-top:3px;color:var(--git-muted);font-size:12px}
+#git-launch[data-mode] .git-list-note:empty{display:none}
+#git-launch[data-mode] input:not([type=checkbox]),#git-launch[data-mode] select,#git-launch[data-mode] textarea{display:block;width:100%;min-width:0;margin:0;padding:8px 10px;border:1px solid #3c5066;border-radius:5px;background:#0d1928;color:var(--ink);font:inherit}
+#git-launch[data-mode] .git-inputs input,#git-launch[data-mode] textarea{font-family:var(--mono)}
+#git-launch[data-mode] textarea{min-height:48px;resize:vertical}
+#git-launch[data-mode] .git-review{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--git-block-gap)}
+#git-launch[data-mode] .git-repo{min-width:0;padding:14px 16px;background:#101e2d;border:1px solid var(--git-rule);border-radius:6px}
+#git-launch[data-mode] .git-repo header{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#git-launch[data-mode] .git-repo header strong{font:600 14px var(--mono)}
+#git-launch[data-mode] [data-state]{color:#f2c582;font-size:12px}
+#git-launch[data-mode] [data-state=current]{color:#86dbb9}
+#git-launch[data-mode] .git-repo dl{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin:10px 0 0;font-size:12px}
+#git-launch[data-mode] .git-repo dl div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:baseline}
+#git-launch[data-mode] .git-repo dt{white-space:nowrap;color:var(--git-muted)}
+#git-launch[data-mode] .git-repo dd{margin:0;overflow-wrap:anywhere}
+#git-launch[data-mode] .git-repo code{color:#dceaf7;font-family:var(--mono)}
+#git-launch[data-mode] .git-target dd{color:var(--git-muted)}
+#git-launch[data-mode] .git-decide{display:grid;gap:12px;padding:14px 16px;background:#28251e;border-left:2px solid #d5a55e;border-radius:3px}
+#git-launch[data-mode] .git-warning{margin:0;color:#f0d5a5;font-size:13px;line-break:strict}
+#git-launch[data-mode] .git-keep{display:flex;align-items:center;gap:6px;color:#eadbc2}
+#git-launch[data-mode] .git-keep input{display:inline-block;flex:none;width:15px;height:15px;margin:0;accent-color:#83bdf7}
+#git-launch[data-mode] #git-scope{margin:0;padding:10px 12px;border:1px solid var(--git-rule);border-radius:5px;background:#101e2d;max-height:9em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--git-muted);font:12px/1.5 var(--mono)}
+#git-launch[data-mode] #git-scope:empty,#git-launch[data-mode] #git-status:empty{display:none}
+#git-launch[data-mode] #git-status{margin:0;font-size:13px;line-break:strict}
+#git-launch[data-mode] button:disabled{opacity:.55;cursor:default}
+#git-launch[data-mode] [hidden]{display:none}
+@media(max-width:540px){
+  #modal:has(#git-launch[data-mode]){--git-block-gap:16px;padding:16px}
+  #git-launch[data-mode] .git-inputs,#git-launch[data-mode] .git-repos,#git-launch[data-mode] .git-resources{grid-template-columns:minmax(0,1fr)}
+}

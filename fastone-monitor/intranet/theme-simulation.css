@@ -1,0 +1,137 @@
+/* My Tasks: a tinted lane contains individual white job cards. */
+html[data-theme="light"] #my-task-board {
+  --mt-line: var(--theme-line);
+  --mt-soft: var(--theme-muted);
+  --mt-quiet: var(--theme-muted);
+  --mt-lane:#e4e8e6;
+  --mt-card:#ffffff;
+  --mt-accent:var(--theme-accent);
+}
+html[data-theme="light"] #my-task-board .mt-lane { background: var(--mt-lane); }
+html[data-theme="light"] #my-task-board .mt-card[data-status=queued]{--mt-accent:#506b88;--mt-card:#f5f8fc}
+html[data-theme="light"] #my-task-board .mt-card[data-status=running]{--mt-accent:#80663d;--mt-card:#fcf8ef}
+html[data-theme="light"] #my-task-board .mt-card[data-status=fail]{--mt-accent:#92595d;--mt-card:#fcf4f3}
+html[data-theme="light"] #my-task-board .mt-card[data-status=pass]{--mt-accent:#426e5c;--mt-card:#f3f9f5}
+html[data-theme="light"] #my-task-board :is(.mt-lane-head,.mt-title) { color: var(--theme-ink); }
+html[data-theme="light"] #my-task-board .mt-card {
+  background: var(--mt-card);
+  border-color:#cbd2cf;
+  box-shadow:0 2px 4px #26333209;
+}
+html[data-theme="light"] #my-task-board .mt-card:is(:hover,:focus-within) {
+  background: var(--mt-card);
+  border-color: var(--mt-accent);
+}
+html[data-theme="light"] #my-task-board :is(.mt-action,.mt-title:hover) { color: var(--theme-accent); }
+html[data-theme="light"] #my-task-board :is(button,summary):focus-visible,
+html[data-theme="light"] #my-task-board .mt-title:focus-visible::after { outline-color: var(--theme-accent); }
+html[data-theme="light"] #my-task-board .mt-meta { color: var(--theme-muted); }
+html[data-theme="light"] #my-task-board .mt-lane-dot { background: var(--theme-accent); }
+html[data-theme="light"] #my-task-board [data-lane="running"] .mt-lane-dot { background: var(--theme-warn); }
+html[data-theme="light"] #my-task-board [data-lane="complete"] .mt-lane-dot { background: var(--theme-pass); }
+html[data-theme="light"] #my-task-board .mt-stage { color: var(--theme-warn); }
+html[data-theme="light"] #my-task-board [data-group="fail"] .mt-group-title,
+html[data-theme="light"] .nr-verdict[data-verdict="FAIL"] { color: var(--theme-fail); }
+html[data-theme="light"] #my-task-board [data-group="pass"] .mt-group-title,
+html[data-theme="light"] .nr-verdict[data-verdict="PASS"] { color: var(--theme-pass); }
+
+/* Native run evidence and local, daily and full regression forms. */
+html[data-theme="light"] .nr-panel pre,
+html[data-theme="light"] .nreg-preview { background: var(--theme-subtle); color: var(--theme-ink); }
+html[data-theme="light"] .nreg-form :is(input,select),
+html[data-theme="light"] #git-launch[data-mode] :is(input:not([type="checkbox"]),select,textarea) {
+  background: var(--theme-surface);
+  color: var(--theme-ink);
+  border-color: var(--theme-border);
+}
+html[data-theme="light"] .nreg-open,
+html[data-theme="light"] #git-launch[data-mode] .git-dropdown {
+  background: var(--theme-subtle);
+  color: var(--theme-accent);
+  border-color: var(--theme-border);
+}
+html[data-theme="light"] #nreg-options,
+html[data-theme="light"] #git-launch[data-mode] .git-branch-list {
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+  box-shadow: 0 5px 15px rgba(46,58,65,.14);
+}
+html[data-theme="light"] #nreg-options :is([role="option"]:hover,[aria-selected="true"]),
+html[data-theme="light"] #git-launch[data-mode] .git-branch-list li:is(:hover,[aria-selected="true"]) {
+  background: var(--theme-accent-bg);
+  color: var(--theme-accent);
+}
+html[data-theme="light"] #git-launch[data-mode] {
+  --git-rule: var(--theme-line);
+  --git-muted: var(--theme-muted);
+}
+html[data-theme="light"] #git-launch[data-mode] :is(.git-repo,#git-scope) { background: var(--theme-subtle); }
+html[data-theme="light"] #git-launch[data-mode] .git-repo code { color: var(--theme-ink); }
+html[data-theme="light"] #git-launch[data-mode] [data-state] { color: var(--theme-warn); }
+html[data-theme="light"] #git-launch[data-mode] [data-state="current"] { color: var(--theme-pass); }
+html[data-theme="light"] #git-launch[data-mode] .git-decide {
+  background: #f6f1e8;
+  border-color: var(--theme-warn);
+}
+html[data-theme="light"] #git-launch[data-mode] :is(.git-keep,.git-warning) { color: var(--theme-warn); }
+html[data-theme="light"] #git-launch[data-mode] .git-keep input { accent-color: var(--theme-accent); }
+
+/* TS signal diagrams share the same signal colors between the wire, arrowhead,
+   legend, active node and waveform. The original line patterns remain visible. */
+html[data-theme="light"] #ts-blueprint {
+  --ts-idle: #68747c;
+  --ts-high: var(--theme-accent);
+  --ts-fire: var(--theme-pass);
+  --ts-wait: var(--theme-warn);
+  --ts-fire-bg: #e4eee8;
+  --ts-wait-bg: #f5efe3;
+}
+html[data-theme="light"] #ts-blueprint :is(.ts-whole,.ts-credit-path,.ts-movie,article,.ts-evidence) {
+  background: var(--theme-surface);
+  border-color: var(--theme-line);
+  color: var(--theme-ink);
+}
+html[data-theme="light"] #ts-blueprint :is(.ts-path-board,.ts-whole-canvas,.ts-schematic,.ts-whole-logic span,.ts-path-gates>div,.ts-path-values span) {
+  background: var(--theme-subtle);
+  border-color: var(--theme-line);
+}
+html[data-theme="light"] #ts-blueprint :is(.ts-caption,.ts-path-summary,.ts-path-values b,.ts-path-gates b,.ts-whole-logic b,.ts-movie [data-phase]) { color: var(--theme-ink); }
+html[data-theme="light"] #ts-blueprint :is(.ts-whole-meta,.ts-legend,.ts-path-board i,.ts-path-turn,.ts-path-gates i,.ts-path-gates small,.ts-path-values span,.ts-whole-logic span,.ts-credit-path header span,[data-count],[data-feature-list] small) { color: var(--theme-muted); }
+html[data-theme="light"] #ts-blueprint .ts-credit-path header small { color: var(--theme-accent) !important; }
+html[data-theme="light"] #ts-blueprint :is(.ts-feature-index,[data-feature-list] article) { border-color: var(--theme-line); }
+html[data-theme="light"] #ts-blueprint .ts-branch-note { border-color: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint :is(.ts-picked,.ts-transport [data-play]) { background: var(--theme-accent-bg); color: var(--theme-accent); }
+html[data-theme="light"] #ts-blueprint .ts-transport input { accent-color: var(--theme-accent); }
+html[data-theme="light"] #ts-blueprint .ts-wires [aria-pressed="true"] { color: var(--theme-accent); border-color: var(--theme-accent); }
+html[data-theme="light"] #ts-blueprint :is(.ts-event-jumps,.ts-path-nav,.ts-whole-events) [aria-current="true"],
+html[data-theme="light"] #ts-blueprint .ts-flow button.active { background: var(--ts-fire-bg); color: var(--ts-fire); border-color: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint [data-path-node] { background: var(--theme-surface); color: var(--theme-ink); border-color: var(--ts-idle); }
+html[data-theme="light"] #ts-blueprint [data-path-node] small { color: var(--theme-muted); }
+html[data-theme="light"] #ts-blueprint [data-path-node][data-activity="wait"] { background: var(--ts-wait-bg); border-color: var(--ts-wait); }
+html[data-theme="light"] #ts-blueprint [data-path-node][data-activity="active"] { background: var(--ts-fire-bg); border-color: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint [data-path-node][aria-pressed="true"] { outline-color: var(--theme-accent); }
+html[data-theme="light"] #ts-blueprint .ts-trace { stroke: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint .ts-marker { stroke: var(--ts-wait); }
+html[data-theme="light"] #ts-blueprint :is(.ts-schematic text,[data-whole-node] text) { fill: var(--theme-ink); }
+html[data-theme="light"] #ts-blueprint :is(.ts-feature-wires text,.ts-whole-router,[data-block] .ts-sub,[data-whole-node] .ts-whole-sub) { fill: var(--theme-muted); }
+html[data-theme="light"] #ts-blueprint [data-whole-node] .ts-whole-val { fill: var(--theme-accent); }
+html[data-theme="light"] #ts-blueprint :is([data-block],[data-whole-node]) rect { fill: var(--theme-surface); stroke: var(--ts-idle); }
+html[data-theme="light"] #ts-blueprint [data-block].ts-lit rect { fill: var(--theme-accent-bg); stroke: var(--ts-high); }
+html[data-theme="light"] #ts-blueprint [data-whole-node][data-activity="active"] rect { fill: var(--ts-fire-bg); stroke: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint [data-whole-node][data-activity="wait"] rect { fill: var(--ts-wait-bg); stroke: var(--ts-wait); }
+html[data-theme="light"] #ts-blueprint [data-whole-node]:is([aria-pressed="true"],:focus) rect { stroke: var(--theme-accent); }
+html[data-theme="light"] #ts-blueprint .ts-whole-edge { stroke: var(--ts-idle); }
+html[data-theme="light"] #ts-blueprint .ts-whole-edge.on { stroke: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint [data-candidate-pulse] { fill: var(--theme-surface); stroke: var(--ts-idle); }
+html[data-theme="light"] #ts-blueprint [data-candidate-pulse].on { fill: var(--ts-fire); stroke: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint :is([data-link],.ts-legend span:first-child) { color: var(--ts-idle); }
+html[data-theme="light"] #ts-blueprint :is([data-state="high"],.ts-legend span:nth-child(2)) { color: var(--ts-high); }
+html[data-theme="light"] #ts-blueprint :is([data-state="wait"],.ts-legend span:nth-child(3)) { color: var(--ts-wait); }
+html[data-theme="light"] #ts-blueprint :is([data-state="fire"],.ts-legend span:nth-child(4)) { color: var(--ts-fire); }
+html[data-theme="light"] #ts-blueprint [data-link] text { fill: var(--theme-muted); stroke: var(--theme-subtle); }
+html[data-theme="light"] #ts-blueprint [data-link]:is([aria-pressed="true"],:focus) text { fill: var(--theme-ink); }
+html[data-theme="light"] #ts-tip-idle path,
+html[data-theme="light"] #ts-whole-tip path { fill: var(--ts-idle); }
+html[data-theme="light"] #ts-tip-high path { fill: var(--ts-high); }
+html[data-theme="light"] #ts-tip-wait path { fill: var(--ts-wait); }
+html[data-theme="light"] #ts-tip-fire path { fill: var(--ts-fire); }

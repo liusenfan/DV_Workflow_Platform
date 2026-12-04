@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>账号登录 · Bach Core DV</title><link rel="stylesheet" href="/account.css"><script defer src="/account.js"></script></head>
+<body data-page="login" data-activate="no"><main class="login">
+<div class="brand"><span class="mark" aria-hidden="true">▰</span> Bach Core <b>DV</b></div>
+<h1>登录验证工作台</h1>
+<div class="tabs"><button id="login-tab" type="button" aria-pressed="true">账号登录</button><button id="apply-tab" type="button" aria-pressed="false">申请账号</button></div>
+<p id="hint">使用已获批准的工作台账号登录。</p>
+<form id="entry"><label>用户名<input name="username" required autocomplete="username" maxlength="40" spellcheck="false" autocapitalize="none"></label>
+<label>密码<input name="password" type="password" required autocomplete="current-password" maxlength="128"></label>
+<div id="application" hidden><label>姓名<input name="display" maxlength="64" autocomplete="name"></label><label>所属团队<input name="team" maxlength="140" autocomplete="organization"></label></div>
+<button type="submit" class="primary">登录</button></form>
+<p id="message" role="status" aria-live="polite"></p>
+<a id="activate-link" href="/signin-with-chatgpt?return_to=%2Factivate" target="_top">站点所有者首次启用管理员账号</a>
+</main></body></html>

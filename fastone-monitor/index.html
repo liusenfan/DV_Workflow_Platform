@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fastone · 节点监控</title>
+<style>
+#reg-diagnosis{margin:16px 0;padding:14px 18px;border-inline-start:3px solid var(--amber);background:var(--bg);border-radius:5px}
+#reg-diagnosis h3{margin:0 0 5px}#reg-diagnosis p{font-size:15px;color:var(--text);margin:5px 0}
+#reg-diagnosis small{display:block}#reg-diagnosis details{margin-top:8px}#reg-diagnosis pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.initial-analysis{margin:14px 0;padding-top:10px;border-top:1px solid var(--line);white-space:normal;overflow-wrap:anywhere}
+.initial-analysis h3,.initial-analysis h4,.initial-analysis p{margin:5px 0}.initial-analysis ul{margin:6px 0;padding-inline-start:1.4em}
+#project-bugs .pb-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#project-bugs td:last-child{text-align:left;white-space:normal}#pb-detail,#pb-form{margin-top:18px}#pb-detail pre{white-space:pre-wrap;overflow-wrap:anywhere}#pb-form label{display:grid;gap:4px;margin:10px 0}#pb-form input,#pb-form select,#project-bugs select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px}#pb-write-status{white-space:pre-wrap}#pb-detail summary{cursor:pointer}
+#project-bugs .pb-toolbar {
+  display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between;
+  gap:16px 32px; margin:18px 0 14px; padding:16px clamp(12px,2vw,22px);
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+}
+.pb-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 20px; flex:1 1 260px; max-width:480px; min-width:0; }
+.pb-filters label { display:grid; gap:6px; min-width:0; font-size:14px; color:var(--muted); }
+#project-bugs .pb-filters select { width:100%; min-width:0; height:42px; padding-inline:12px; color:var(--text); }
+.pb-commands { display:flex; flex-wrap:wrap; gap:10px; }
+.pb-commands button { min-height:42px; padding-inline:16px; }
+.pb-weekly {background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px clamp(12px,2vw,22px);margin:14px 0 18px}
+.pb-weekly .pb-week-head {display:flex;align-items:center;justify-content:space-between;gap:8px 22px;flex-wrap:wrap}
+.pb-weekly h3 {margin:0;font-size:18px}
+.pb-weekly select {max-width:100%}
+.pb-weekly ol {display:grid;gap:8px;margin:14px 0 8px;padding-left:2em}
+.pb-weekly li::marker {color:var(--blue);font-weight:600}
+.pb-weekly .pb-line {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:.7em}
+.pb-weekly .pb-modules {display:flex;gap:0 .42em;flex-wrap:wrap}
+.pb-weekly .pb-modules span {max-width:100%;overflow-wrap:anywhere}
+.pb-weekly small {color:var(--muted)}
+.pb-weekly .pb-stat {background:transparent;color:var(--blue);border:0;padding:1px 2px;font:inherit;text-align:left;overflow-wrap:anywhere}
+.pb-weekly .pb-stat:hover,.pb-weekly .pb-stat[aria-expanded=true] {text-decoration:underline;text-underline-offset:3px}
+.pb-weekly .pb-stat:focus-visible {outline:2px solid var(--blue)}
+#pb-week-detail {margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#pb-week-detail .scroll {max-height:26rem;overflow:auto}
+#pb-week-detail th {white-space:nowrap}
+#pb-create { color:var(--green); border-color:var(--green); }
+#pb-notice { margin-bottom:10px; color:var(--muted); font-size:14px; }
+@media(max-width:660px) {
+  .pb-filters { flex-basis:100%; max-width:none; }
+  .pb-commands { width:100%; }
+}
+@media(max-width:370px) {
+  .pb-filters { grid-template-columns:minmax(0,1fr); }
+  .pb-commands button { flex:1 1 auto; }
+}
+:root{color-scheme:dark;--bg:#10171a;--panel:#192327;--line:#35464a;--text:#edf5f1;--muted:#b0c2be;--green:#85dcc0;--blue:#8ccafa;--amber:#ffd18a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1150px;margin:auto;padding:54px 32px}header,.section-head,.card-head,.measure{display:flex;justify-content:space-between;gap:16px;align-items:center}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,4vw,46px);letter-spacing:-.04em;font-weight:650}h1 span{color:var(--green)}
+.fresh{color:var(--green);font-size:14px;text-align:right}.fresh.warn,.warn{color:var(--amber)}.secondary,small{color:var(--muted)}
+.section-head{margin:40px 0 18px;border-top:1px solid var(--line);padding-top:22px}h2{font-size:18px}h3{font-size:25px}
+#nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:18px}
+article{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}.state{font:14px ui-monospace,monospace;color:var(--green);border:1px solid var(--line);border-radius:20px;padding:3px 12px}
+.measure{align-items:baseline;margin-top:23px}.value{font:600 24px ui-monospace,monospace}.track{height:6px;background:#344148;border-radius:4px;overflow:hidden;margin-top:9px}.fill{height:100%;background:var(--green)}.memory{background:var(--blue)}
+.facts{margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line)}.facts div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:6px 0}.facts dt{color:var(--muted)}.facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+footer{margin-top:20px;font-size:13px;color:var(--muted)}@media(max-width:600px){main{padding:28px 16px}header{align-items:flex-start;flex-direction:column}.fresh{text-align:left}.section-head{margin-top:24px}article{padding:18px}}
+.detail{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 24px}
+.detail h3{font-size:19px}.detail p{margin:4px 0 12px;color:var(--muted);font-size:13px}.scroll{overflow:auto;max-height:420px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+thead th{position:sticky;top:0;background:#223034;color:var(--muted);white-space:nowrap;font-weight:500}tbody th{vertical-align:top;color:var(--green)}td:last-child{text-align:right;white-space:nowrap}td{overflow-wrap:anywhere}td:nth-last-child(3){min-width:8em}
+[hidden]{display:none!important}.node-link{display:block;color:inherit;text-decoration:none;border-radius:12px}.node-link:hover article,.node-link:focus-visible article{border-color:var(--green)}.node-link .role::after{content:' ↗';color:var(--green)}
+.back{display:inline-block;margin-top:26px;color:var(--green)}button{font:inherit;cursor:pointer;padding:5px 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--text)}button:disabled{opacity:.6;cursor:wait}
+.cancel{color:#ffbeb1;border-color:#815b53}dialog{width:min(440px,90vw);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}dialog::backdrop{background:#0009}
+dialog p{margin:12px 0;overflow-wrap:anywhere}dialog input{width:100%;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:8px}dialog code{font-size:12px;user-select:all}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.trend{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}.trend h4{margin:0 0 8px;font-size:15px}.plot-title,.axis{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px}.plot-title{margin-top:6px}.plot-title b{font-weight:500}.actual{color:var(--green)}.assigned{color:var(--amber)}.memline{color:var(--blue)}.plot svg{display:block;width:100%;height:47px;background:repeating-linear-gradient(to bottom,transparent 0 22px,#314044 22px 23px)}
+.scope{display:flex;gap:6px;margin:16px 0}.scope button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#102720;font-weight:600}
+#regression form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}#regression label{display:block;color:var(--muted)}#regression input,#regression select{display:block;width:100%;margin-top:5px;padding:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:5px;font:inherit}.wide{grid-column:1/-1}#regression button[type=submit]{color:var(--green);justify-self:start}#regression code,#regression-result,#regression-history{overflow-wrap:anywhere}#regression-result{white-space:pre-line}#regression-history{padding-left:22px}#regression-history li{margin:10px 0}#regression-history small{display:block}
+.job-only #regression > :not(#regression-details){display:none!important}
+#regression .name-picker{position:relative;min-width:0}
+#regression .name-control{position:relative}
+#regression .name-control input{padding-right:2.4rem}
+#reg-name-toggle{position:absolute;right:1px;top:1px;bottom:1px;width:2.2rem;padding:0;border:0;background:transparent;color:var(--muted)}
+#reg-names{position:absolute;top:100%;left:0;z-index:5;margin:3px 0 0;padding:4px;min-width:100%;width:max-content;max-width:min(36rem,85vw);max-height:16rem;overflow:auto;list-style:none;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:5px;box-shadow:0 6px 14px #0004}
+#reg-names li{padding:6px 8px;overflow-wrap:anywhere;cursor:pointer}
+#reg-names li:hover,#reg-names [aria-selected=true]{background:var(--line)}
+#reg-preview{display:flex;align-items:baseline;gap:.6rem 1.2rem;flex-wrap:wrap}
+.verdict[data-state]{display:inline-block;font-size:24px;font-weight:750;padding:3px 12px;border-radius:6px;color:#fff;background:#705625}.verdict[data-state="PASS"]{background:#146144}.verdict[data-state="FAIL"]{background:#a02e3e}
+</style>
+<style>
+.w3-report h2{font-size:24px}.w3-report h3{font-size:18px;margin:18px 0 6px}.w3-report p{margin:6px 0 12px}.w3-report .scroll{margin-bottom:12px}.w3-report td:last-child{text-align:left;white-space:normal}.w3-report td:nth-last-child(3){min-width:0}.w3-report td{white-space:pre-line}.w3-report pre{white-space:pre-wrap;overflow-wrap:anywhere}.w3-report summary{cursor:pointer;color:var(--green)}.w3-report dl{display:grid;grid-template-columns:minmax(8em,auto) 1fr;gap:4px 16px}.w3-report dd{margin:0;overflow-wrap:anywhere}.report-metrics{display:flex;flex-wrap:wrap;gap:16px}.report-metrics div{padding:10px 15px;border:1px solid var(--line);border-radius:8px}.report-metrics strong{display:block;font-size:21px}
+</style>
+<style>
+#case-history form{display:flex;align-items:center;flex-wrap:wrap;gap:10px}#case-history td{white-space:normal;vertical-align:top;text-align:left;min-width:0;overflow-wrap:anywhere}#case-history small{display:block;color:var(--muted)}#case-history details{margin-top:6px}#case-history summary{cursor:pointer}#case-history .verdict{font-size:14px}#case-history .scroll{margin-bottom:12px}
+</style><main>
+<section id="project-bugs" hidden>
+<h2>项目 Bug 库</h2>
+<section class="pb-weekly" id="pb-weekly" hidden aria-labelledby="pb-week-title">
+  <div class="pb-week-head"><h3 id="pb-week-title">每周 Bug 统计</h3><select id="pb-week" aria-label="选择统计周（北京时间）"></select></div>
+  <ol><li><div class="pb-line"><span>Bug 情况</span><strong id="pb-week-count"></strong></div></li>
+      <li><div class="pb-line"><span>Bug 分布</span><div class="pb-modules" id="pb-week-modules"></div></div></li></ol>
+  <small id="pb-week-note"></small>
+  <section id="pb-week-detail" hidden aria-labelledby="pb-week-detail-title">
+    <div class="pb-week-head"><h4 id="pb-week-detail-title"></h4><button type="button" id="pb-week-close">收起明细</button></div>
+    <div class="scroll"><table><thead><tr><th>环境 / Bug 编号</th><th>首次提单</th><th>模块</th><th>状态</th><th>创建人</th><th>Fail 现象</th></tr></thead><tbody id="pb-week-rows"></tbody></table></div>
+    <p id="pb-week-empty" hidden>该统计项没有 Bug。</p>
+  </section>
+</section>
+<div class="pb-toolbar">
+  <div class="pb-filters">
+    <label>验证环境<select id="pb-env"></select></label>
+    <label>状态<select id="pb-status"><option value="">全部</option><option value="open">打开</option><option value="closed">关闭</option></select></label>
+  </div>
+  <div class="pb-commands"><button id="pb-refresh">刷新项目库</button><button id="pb-create" disabled>正式提单</button></div>
+</div>
+<p id="pb-notice" role="status"></p>
+<div class="scroll"><table><thead><tr><th>Bug 编号</th><th>模块</th><th>状态</th><th>Fail 现象</th></tr></thead><tbody id="pb-rows"></tbody></table></div>
+<article id="pb-detail" hidden></article>
+<form id="pb-form" hidden><h3 id="pb-action"></h3><div id="pb-fields"></div><div class="actions"><button type="button" id="pb-cancel">取消</button><button type="submit">提交到项目库</button></div></form>
+<p id="pb-write-status" role="status"></p></section>
+<section id="case-history" hidden>
+<div id="case-detail-title" hidden><a class="back" href="#/case-history">返回 Case 列表</a><h2 id="case-title"></h2></div>
+<form id="case-filters"><label id="case-search-label">case_name <input type="search" id="case-query" maxlength="180" placeholder="搜索用例名称"></label>
+<label id="case-result-label" hidden>结果 <select id="case-result"><option value="">全部</option><option>PASS</option><option>FAIL</option><option>UNRUN</option><option>UNKNOWN</option></select></label>
+<button type="submit" id="case-search">查询</button> <button type="button" id="case-refresh">刷新</button></form>
+<p id="case-count" role="status"></p><div class="scroll"><table><thead><tr id="case-summary-columns"><th scope="col">case_name</th><th scope="col" title="单跑和批次中已执行的次数，UNRUN 不计入">运行次数</th></tr><tr id="case-run-columns" hidden><th>运行时间（北京时间）</th><th>Case / 作业</th><th>结果</th><th>失败原因</th><th>Scene 描述 / 运行环境</th></tr></thead><tbody id="case-rows"></tbody></table></div>
+<button type="button" id="case-prev" disabled>上一页</button> <button type="button" id="case-next" disabled>下一页</button></section>
+<section id="archived" hidden><form id="archive-import" hidden><label>选择 W3 回归报告（HTML） <input id="archive-file" type="file" accept=".html,.htm,text/html" required></label> <button type="submit">存入我的报告</button></form><p id="archive-notice" role="status"></p><div id="archive-view" class="w3-report"></div></section>
+<section id="regression" hidden>
+<div class="section-head"><h2>提交本地回归</h2><span id="regression-user"></span></div>
+<form id="regression-form">
+<label class="wide">Fastone 工作区<input name="repo" value="~/proj_lsf/ai_core/dv_bachcore" required maxlength="400"></label>
+<label>提交分区<select name="partition" required><option value="">读取分区中…</option></select></label>
+<label>回归类型<select name="mode"><option value="sim">单个 Case</option><option value="sim_batch">命名 Batch</option></select></label>
+<div class="name-picker"><label for="reg-name">Case / Batch 名称</label><div class="name-control">
+<input id="reg-name" name="name" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reg-names" autocomplete="off" placeholder="输入关键字筛选" required pattern="[A-Za-z0-9_][A-Za-z0-9_.\-]*" maxlength="128">
+<button type="button" id="reg-name-toggle" aria-label="展开名称候选" aria-controls="reg-names">▾</button></div>
+<ul id="reg-names" role="listbox" aria-label="名称候选" hidden></ul></div>
+<label>仿真目录（选填）<input name="rsim" placeholder="使用项目默认目录" pattern="[A-Za-z][A-Za-z0-9_.\-]*" maxlength="128"></label>
+<label>申请 CPU 核数<input name="cores" type="number" min="1" max="64" step="1" value="1" required></label>
+<small class="wide" id="reg-config-hint" role="status"></small>
+<div id="reg-preview" class="wide" aria-live="polite"><code id="regression-command"></code><small id="reg-allocation"></small></div>
+<button type="submit" class="wide" id="reg-submit" disabled>提交到 Fastone</button></form>
+<p id="regression-result" role="status"></p>
+<div class="section-head"><h2>我的最近提交</h2><a class="back" href="#/node/compute-1">查看计算节点作业</a></div>
+<ol id="regression-history"></ol>
+<section class="detail" hidden id="regression-details"><h3 id="reg-job"></h3>
+<p id="reg-state" role="status"></p><p id="reg-verdict"></p>
+<section id="reg-diagnosis" hidden aria-live="polite"></section>
+<details id="scope-review" hidden><summary>全量交付清单核对</summary><pre></pre></details>
+<div id="run-artifacts"></div>
+<div id="reg-report" class="w3-report" aria-live="polite"></div><p id="reg-report-link" hidden></p>
+<details id="reg-log"><summary>查看原始作业日志</summary><small id="reg-path"></small><pre id="reg-tail" tabindex="0" aria-label="作业日志最近 120 行" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:26rem;overflow:auto"></pre></details></section></section>
+<header><h1><span>Fastone</span> 节点监控</h1><div><div id="status" class="fresh" role="status">正在读取采样</div><small><span id="account"></span>每 10 秒自动刷新</small></div></header>
+<div id="overview"><div class="section-head"><h2>节点概览</h2><span id="count" class="secondary"></span></div>
+<section id="nodes" aria-label="节点状态"></section>
+<footer>CPU 使用率取相邻两次系统采样。CPU 分配来自 Slurm。负载依次为 1、5、15 分钟均值。</footer>
+</div>
+<div id="detail" hidden><a href="#" class="back">← 节点概览</a><p id="notice" role="status"></p>
+<div id="scope" class="scope" hidden><button id="mine" aria-pressed="true">我的作业</button><button id="everyone" aria-pressed="false">所有用户</button></div>
+<section id="waiting" class="detail" hidden><h3>排队中</h3><p>显示该节点所属分区的待调度作业。核数为申请量。</p><div class="scroll"></div><small></small></section>
+<section id="activities" aria-label="节点明细"></section>
+<section id="finished" class="detail" hidden><h3>最近结束</h3><p>近 24 小时，最多 50 笔。平均用核 = 作业总 CPU 时间 ÷ 运行时长。内存取已上报步骤中最大的单任务 MaxRSS。</p><div class="scroll"></div><small></small></section></div>
+</main>
+<dialog id="cpu-box"><form id="cpu-form"><h2>修改核数</h2>
+<p id="cpu-title"></p><p id="cpu-capacity"></p>
+<label for="cpu-target">目标总核数</label><input id="cpu-target" type="number" min="1" step="1" required>
+<p><small>作业按新核数等待调度，原有依赖继续生效。实际并行度取决于仿真程序的线程设置。</small></p>
+<p id="cpu-error" class="warn" role="alert"></p><div class="actions"><button id="cpu-close" type="button">返回</button><button id="cpu-submit" type="submit">确认修改</button></div></form></dialog>
+<dialog id="command-box"><h2>作业命令</h2><p id="command-title"></p><pre id="command-text" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><div class="actions"><button id="command-close">关闭</button></div></dialog>
+<dialog id="confirm"><form id="cancel-form"><h2>取消 Slurm 作业？</h2><p id="target"></p>
+<div id="auth"><label for="key">操作密钥</label><input id="key" type="password" autocomplete="off" maxlength="64" placeholder="粘贴密钥">
+<p><small>首次操作时，在本机 PowerShell 复制密钥</small><br><code>ssh fastone 'cat /tmp/fastone-monitor-2045/control.key' | Set-Clipboard</code></p></div>
+<p id="error" class="warn" role="alert"></p><div class="actions"><button type="button" id="dismiss" autofocus>返回</button><button type="submit" class="cancel" id="submit">确认取消作业</button></div></form></dialog>
+<template id="card"><article><div class="card-head"><div><small class="role"></small><h3></h3></div><span class="state"></span></div>
+<div class="measure"><span>CPU 实际使用率</span><span class="value busy"></span></div><div class="track"><div class="fill cpu"></div></div>
+<div class="measure"><span>可用内存</span><span class="value avail"></span></div><div class="track"><div class="fill memory"></div></div>
+<dl class="facts"><div><dt>逻辑 CPU 总数</dt><dd class="total"></dd></div><div class="allocation"><dt>已分配 / 空闲 / 其他</dt><dd class="alloc"></dd></div><div><dt>系统负载</dt><dd class="load"></dd></div><div><dt>物理内存总量</dt><dd class="ram"></dd></div></dl>
+</article></template>
+<script>
+const q = id => document.getElementById(id);
+const gib = k => k == null ? '—' : (k/1048576).toFixed(1)+' GiB';
+function plot(points,now,max,series,label){
+  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 360 46');svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-label',label);svg.setAttribute('role','img');
+  for(const [col,color] of series){
+    let path='',last=0,x,y;
+    for(const p of points){
+      if(p[col]==null || !max){last=0;continue}
+      x=360-(now-p[0])/10;y=44-42*Math.min(1,Math.max(0,p[col]/max));
+      path+=(last && p[0]-last<=25?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';last=p[0];
+    }
+    if(!path)continue;
+    const line=document.createElementNS(ns,'path');line.setAttribute('d',path);line.setAttribute('fill','none');line.setAttribute('stroke',color);line.setAttribute('stroke-width','1.7');line.setAttribute('vector-effect','non-scaling-stroke');svg.append(line);
+    const dot=document.createElementNS(ns,'circle');dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r',2);dot.setAttribute('fill',color);svg.append(dot);
+  }
+  return svg;
+}
+function trend(n){
+  const box=document.createElement('div');box.className='trend';
+  box.innerHTML='<h4>最近 1 小时</h4><div class="plot-title"><span><b class="actual">实际用核</b> <b class="assigned">· 已分配</b></span><span class="cscale"></span></div><div class="plot"></div><div class="plot-title"><b class="memline">可用内存</b><span class="mscale"></span></div><div class="plot"></div><div class="axis"><span>−60 分钟</span><span>现在</span></div>';
+  box.querySelector('.assigned').hidden=n.role==='login';
+  box.querySelector('.cscale').textContent='0–'+(n.total??'—')+' 核';
+  box.querySelector('.mscale').textContent='0–'+gib(n.memory);
+  const points=n.trend || [], now=latest.time, charts=box.querySelectorAll('.plot');
+  charts[0].append(plot(points,now,n.total,[[1,'var(--amber)'],[2,'var(--green)']],'CPU 核数趋势'));
+  charts[1].append(plot(points,now,n.memory,[[3,'var(--blue)']],'可用内存趋势'));return box;
+}
+function renderNode(n){
+  const el=q('card').content.cloneNode(true);
+  const set=(s,t)=>{el.querySelector(s).textContent=t};
+  set('h3',n.name);
+  set('.role',n.role==='login'?'登录节点':'计算节点 · '+n.partitions.join(', '));
+  set('.state', n.sample==='unavailable' ? (n.state || '')+' 采样不可用' : (n.state || (n.role==='login'?'在线':'调度状态未知')));
+  if(n.sample!=='ok') el.querySelector('.state').classList.add('warn');
+  set('.busy',n.busy==null?(n.sample==='ok'?'采样中':'—'):n.busy.toFixed(1)+'%');
+  set('.avail',gib(n.available));set('.ram',gib(n.memory));set('.total',n.total==null?'—':n.total);
+  el.querySelector('.cpu').style.width=(n.busy || 0)+'%';
+  el.querySelector('.memory').style.width=(n.memory?100*n.available/n.memory:0)+'%';
+  if(n.role==='login') el.querySelector('.allocation').remove();
+  else set('.alloc',n.alloc==null?'—':[n.alloc,n.idle,n.other].join(' / '));
+  set('.load',n.load?n.load.map(i=>i.toFixed(2)).join(' / '):'—');
+  el.querySelector('article').append(trend(n));
+  const link=document.createElement('a');
+  link.className='node-link';link.href='#/node/'+encodeURIComponent(n.name);
+  link.setAttribute('aria-label','查看 '+n.name+' 明细');link.append(el);return link;
+}
+let lastTime='';
+let latest=null, pending=null, sessionKey='', scope=null, historyData={}, historyRequest=false, historyRead=0, historyFailed=false;
+const grant=location.hash.match(/^#ssh=([a-f0-9]{64})$/);
+let sshKey='';
+async function initLogin(){
+  if(location.pathname==='/embedded'){
+    const workbench='https://bach-core-dv-workbench.famous-chick-8901.chatgpt.site';
+    const proof=await new Promise(resolve=>{
+      function receive(event){
+        if(event.source!==parent || event.origin!==workbench || event.data?.type!=='fastone-auth'
+           || !/^[a-f0-9]{64}$/.test(event.data.proof))return;
+        window.removeEventListener('message',receive);
+        resolve(event.data.proof);
+      }
+      window.addEventListener('message',receive);
+      parent.postMessage('fastone-ready',workbench);
+    });
+    const response=await fetch('/api/embed-login',{method:'POST',headers:{Authorization:'Bearer '+proof},cache:'no-store'});
+    if(!response.ok)throw Error('个人连接已失效，请在工作台重新连接。');
+    sshKey=(await response.json()).key;
+    const mode=isArchiveRoute()?'report':isCaseRoute()?'cases':location.hash==='#/project-bugs'?'project-bugs':location.hash==='#/catalog'?'catalog':/^#\/run\/[a-f0-9]{32}$/.test(location.hash)?'detail':location.hash==='#/regression'?'regression':'';
+    parent.postMessage(mode?'fastone-'+mode+'-connected':'fastone-connected',workbench);
+  }
+  if(grant){
+    const resp=await fetch('/api/login',{method:'POST',headers:{Authorization:'Bearer '+grant[1]},cache:'no-store'});
+    if(!resp.ok && !(await fetch('/api/overview',{cache:'no-store'})).ok)throw Error('登录已失效，请双击桌面的 Fastone 节点监控');
+    if(resp.ok)sshKey=(await resp.json()).key || '';
+    history.replaceState(null,'',location.pathname);
+  }
+  if(sshKey)sessionKey=sshKey;
+}
+function apiRead(url,options){return fetch(url,{...options,headers:sshKey?{Authorization:'Bearer '+sshKey}:{}})}
+q('command-close').onclick=()=>q('command-box').close();
+let commandSequence=0;
+function commandButton(row){
+  if(!latest.personal || row.user!==latest.owner)return '';
+  const btn=document.createElement('button');btn.textContent='查看命令';
+  btn.onclick=async ()=>{
+    const seq=++commandSequence;
+    q('command-title').textContent=row.id+' · '+row.name;q('command-text').textContent='正在查询';q('command-box').showModal();
+    try{
+      const resp=await fetch('/api/command',{method:'POST',headers:{Authorization:'Bearer '+sshKey,'Content-Type':'application/json'},body:JSON.stringify({job:row.id}),signal:AbortSignal.timeout(12000)});
+      const x=await resp.json();if(!resp.ok)throw Error(x.message || '无法查询');
+      if(seq===commandSequence)q('command-text').textContent=['提交命令\n'+(x.command || '提交时未记录原始参数'),x.execution?'Slurm 执行命令\n'+x.execution:'',x.cwd?'工作目录\n'+x.cwd:''].filter(Boolean).join('\n\n');
+    }catch(e){if(seq===commandSequence)q('command-text').textContent=e.message}
+  };return btn;
+}
+const inScope=r=>scope==='all' || r.user===latest.owner;
+const duration=s=>s==null?'—':s>=3600?Math.floor(s/3600)+' 小时 '+Math.floor(s%3600/60)+' 分':s>=60?Math.floor(s/60)+' 分 '+Math.floor(s%60)+' 秒':s+' 秒';
+function jobTable(id,headers,rows,empty,note){
+  const box=q(id),table=document.createElement('table'),head=table.createTHead().insertRow(),body=table.createTBody();
+  for(const text of headers){const th=document.createElement('th');th.textContent=text;head.append(th)}
+  for(const fields of rows){const tr=body.insertRow();for(const value of fields){const td=tr.insertCell();if(value instanceof Node)td.append(value);else td.textContent=value??'—'}}
+  box.querySelector('.scroll').replaceChildren(...(rows.length?[table]:[]));box.querySelector('small').textContent=[rows.length?'':empty,note].filter(Boolean).join(' · ');
+}
+function action(node,row){
+  const box=document.createElement('span');box.append(commandButton(row));
+  if(latest.personal && row.state==='PENDING' && row.cancellable && row.user===latest.owner && node.total>0){
+    const btn=document.createElement('button');btn.textContent='修改核数';btn.onclick=()=>openCpu(node,row);box.append(btn);
+  }
+  if(row.cancellable){const btn=document.createElement('button');btn.textContent='取消作业';btn.className='cancel';btn.onclick=()=>confirmJob(node,row);box.append(btn)}
+  return box;
+}
+let cpuSelection=null;
+function openCpu(node,row){
+  cpuSelection={node:node.name,job:row.id,submitted:row.submitted,previous:row.requested};
+  q('cpu-title').textContent=[row.name,'作业 '+row.id,row.user].join(' · ');
+  q('cpu-capacity').textContent='当前申请 '+row.requested+' 核 · '+node.name+' 最近采样空闲 '+(node.idle??'—')+' / '+node.total+' 核';
+  const field=q('cpu-target');field.max=node.total;field.value=row.requested;
+  q('cpu-error').textContent='';q('cpu-box').showModal();field.select();
+}
+q('cpu-close').onclick=()=>q('cpu-box').close();
+q('cpu-box').addEventListener('close',()=>{cpuSelection=null});
+q('cpu-form').onsubmit=async event=>{
+  event.preventDefault();if(!cpuSelection || q('cpu-submit').disabled)return;
+  const body={...cpuSelection,target:q('cpu-target').valueAsNumber};
+  q('cpu-submit').disabled=true;q('cpu-close').disabled=true;
+  try{
+    const resp=await fetch('/api/increase-cpus',{method:'POST',headers:{Authorization:'Bearer '+sshKey,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)});
+    const result=await resp.json().catch(()=>({}));
+    if(!resp.ok)throw Error(result.message || '无法确认修改结果，请刷新核对');
+    q('notice').textContent='作业 '+body.job+' · '+result.message+'。列表随下一次采样更新。';
+    q('cpu-box').close();
+  }catch(e){q('cpu-error').textContent=e.message}finally{q('cpu-submit').disabled=false;q('cpu-close').disabled=false}
+};
+function jobPanels(node){
+  const reasons={Dependency:'等待前置作业',DependencyNeverSatisfied:'前置依赖无法满足',Resources:'等待可用资源',Priority:'等待更高优先级作业',JobHeldUser:'用户挂起'};
+  const queued=(node.activity.queue || []).filter(inScope).map(r=>[r.user,r.id,r.name,r.partition,r.requested,duration(r.age),[reasons[r.reason],r.reason,r.dependency && !['(null)','N/A','None'].includes(r.dependency)?r.dependency:''].filter(Boolean).join(' · '),action(node,r)]);
+  jobTable('waiting',['用户','作业 ID','作业名','分区','申请核','提交至今','排队原因 / 依赖','操作'],queued,node.activity.status==='ok'?'暂无排队作业':'本轮排队信息不可用','');
+  const h=historyData[node.name], rows=h?.[scope] || [];
+  jobTable('finished',['用户','作业 ID','作业名','结束时间','状态 / 退出码','时长','分配核','平均用核','步骤峰值内存','操作'],rows.map(r=>[r.user,r.id,r.name,new Date(r.end*1000).toLocaleString('zh-CN',{hour12:false}),r.state+' / '+r.exit,duration(r.elapsed),r.alloc,r.avg==null?'—':r.avg.toFixed(2),r.rss==null?'未上报':(r.rss/1024).toFixed(1)+' MiB',commandButton(r)]),h?.status==='ok'?'近 24 小时没有已结束作业':'等待历史记录',[(historyFailed || h?.status==='unavailable')?'历史读取失败':'',h?.time?'记账更新 '+new Date(h.time*1000).toLocaleTimeString('zh-CN',{hour12:false}):'','每分钟更新'].filter(Boolean).join(' · '));
+}
+async function readHistory(){
+  if(historyRequest || Date.now()-historyRead<60000)return;
+  historyRequest=true;historyRead=Date.now();
+  try{
+    const resp=await apiRead('/api/history',{cache:'no-store',signal:AbortSignal.timeout(6000)});if(!resp.ok)throw Error();
+    historyData=await resp.json();historyFailed=false;if(!Object.keys(historyData).length)historyRead=0;
+  }catch{historyFailed=true}finally{historyRequest=false}
+  showRoute();
+}
+q('mine').onclick=()=>{scope='mine';showRoute()};q('everyone').onclick=()=>{scope='all';showRoute()};
+const dialog=q('confirm');
+function confirmJob(node,row){
+  pending={node:node.name,job:row.id,submitted:row.submitted};
+  q('target').textContent=[row.name,'作业 '+row.id,row.user,node.name].join(' · ');
+  q('error').textContent='';q('auth').hidden=Boolean(sessionKey || latest.personal);
+  q('key').value='';dialog.showModal();q('dismiss').focus();
+}
+q('dismiss').onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>{pending=null;q('key').value=''});
+q('cancel-form').onsubmit=async event=>{
+  event.preventDefault();if(!pending || q('submit').disabled)return;
+  const token=sessionKey || q('key').value.trim();
+  if(!latest.personal && !/^[a-f0-9]{64}$/.test(token)){q('error').textContent='请粘贴完整的操作密钥';return}
+  const target=pending;q('submit').disabled=true;
+  try{
+    const resp=await fetch('/api/cancel',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(target),signal:AbortSignal.timeout(12000)});
+    const result=await resp.json().catch(()=>({}));
+    if(!resp.ok){
+      if(resp.status===403 && !latest.personal){sessionKey='';q('auth').hidden=false}
+      throw Error(result.message || '请求被拒绝，请核对密钥和作业归属');
+    }
+    sessionKey=token;dialog.close();q('notice').textContent='作业 '+target.job+' · '+result.message+'，状态将在后续采样更新。';
+  }catch(e){q('error').textContent=e.message}finally{q('submit').disabled=false}
+};
+function activityPanel(node){
+  const login=node.role==='login', data=node.activity || {status:'unavailable',rows:[]};
+  let panel=document.getElementById('detail-'+node.name);
+  if(!panel){
+    panel=document.createElement('section');panel.className='detail';panel.id='detail-'+node.name;
+    panel.innerHTML='<h3></h3><p></p><div class="scroll"><table><thead><tr></tr></thead><tbody></tbody></table></div><small></small>';
+    q('activities').append(panel);
+  }
+  panel.querySelector('h3').textContent=node.name+(login?' · 活跃进程':' · 已调度作业');
+  panel.querySelector('p').textContent=login?'按最近一个采样周期的 CPU 时间折算。1.00 核表示平均用满一个逻辑 CPU。仅统计两次采样都可见的进程。':'按用户汇总当前可见作业。核数为 Slurm 分配的逻辑 CPU，多节点或挂起作业的本节点核数显示为「待确认」。';
+  const cell=(tag,text)=>{const c=document.createElement(tag);c.textContent=text;return c};
+  const headings=login?['用户','用户用核','PID','进程名','实际用核']:['用户','用户分配核数','作业 ID','作业名','状态','分配核数','操作'];
+  panel.querySelector('thead tr').replaceChildren(...headings.map(x=>cell('th',x)));
+  const groups=new Map();
+  for(const row of data.rows){
+    if(!inScope(row))continue;
+    if(!groups.has(row.user)) groups.set(row.user,{user:row.user,rows:[],total:0,unknown:false});
+    const g=groups.get(row.user);g.rows.push(row);g.total+=row.cores || 0;g.unknown ||= row.cores==null;
+  }
+  const trList=[];
+  const number=v=>login?(v>0 && v<0.01?'<0.01':v.toFixed(2)):String(v);
+  for(const g of [...groups.values()].sort((a,b)=>b.total-a.total || a.user.localeCompare(b.user))){
+    g.rows.sort((a,b)=>(b.cores || 0)-(a.cores || 0));
+    g.rows.forEach((r,i)=>{
+      const tr=document.createElement('tr');
+      if(i===0){
+        for(const value of [g.user,g.unknown?number(g.total)+' + 待确认':number(g.total)]){
+          const header=cell('th',value);header.rowSpan=g.rows.length;tr.append(header);
+        }
+      }
+      const values=login?[r.pid,r.name]:[r.id,r.name,r.state];
+      values.push(r.cores==null?'待确认':number(r.cores));tr.append(...values.map(x=>cell('td',x)));trList.push(tr);
+      if(!login){
+        const action=cell('td','');
+        action.append(commandButton(r));
+        if(r.cancellable){
+          const btn=cell('button','取消作业');btn.className='cancel';btn.onclick=()=>confirmJob(node,r);action.append(btn);
+        }
+        tr.append(action);
+      }
+    });
+  }
+  panel.querySelector('tbody').replaceChildren(...trList);
+  panel.querySelector('table').hidden=!trList.length;
+  let note=data.status==='unavailable'?'本轮明细查询失败':data.status==='warming'?'等待第二次 CPU 采样':!trList.length?(login?'本轮没有可见的活跃进程':'当前没有可见的已调度作业'):'';
+  if(login && trList.length)note='本轮显示 '+groups.size+' 个活跃账号，'+trList.length+' 个进程';
+  if(!login && data.status==='ok' && node.alloc!=null){
+    const listed=data.rows.reduce((sum,row)=>sum+(row.cores || 0),0);
+    const balance='节点已分配 '+node.alloc+' 核，所有可见作业已确认 '+listed+' 核';
+    note=[note,balance+(node.alloc!==listed?'。两项独立采样，差额归属未确认。':'。')].filter(Boolean).join(' · ');
+  }
+  panel.querySelector('small').textContent=note;
+}
+const regForm=q('regression-form'), regFields=regForm.elements;
+let regRequest='', regReady=false;
+const regName=q('reg-name'), regList=q('reg-names'), regSubmit=q('reg-submit');
+const regProjectPreview=location.pathname==='/project-view';
+let regCatalog=null, regRepo=null, regLookup=0, regTimer, regRetryAt=0, regLookupMessage='';
+let regBusy=false, regAccepted=false, regDefaultCores=true, regActive=-1;
+let selectedRegression='', detailVersion=0, detailFinished=false, nextDetailCheck=0, previousDiagnosis='';
+function analysisPanel(a,fold=false){
+  const section=reportElement(fold?'details':'section');section.className='initial-analysis';
+  section.append(reportElement(fold?'summary':'h3','初步定位分析'),reportElement('small',a.source),reportElement('p',a.finding));
+  if(a.facts?.length){
+    const ul=reportElement('ul');for(const fact of a.facts)ul.append(reportElement('li',fact));section.append(ul);
+  }
+  if(a.check)section.append(reportElement('p','建议核对 · '+a.check));
+  return section;
+}
+function drawRunDiagnosis(data){
+  const box=q('reg-diagnosis'),d=data.diagnosis;
+  const signature=JSON.stringify([d,data.affected]);
+  if(previousDiagnosis===signature)return;
+  previousDiagnosis=signature;
+  box.replaceChildren();box.hidden=!d;
+  if(!d)return;
+  box.append(reportElement('h3',d.stage?'失败阶段 · '+d.stage:'仿真执行情况'));
+  if(d.reason)box.append(reportElement('p',d.reason));
+  box.append(reportElement('small','DUT '+d.dut+' · 测试激励'+d.stimulus));
+  if(d.analysis?.finding)box.append(analysisPanel(d.analysis));
+  if(d.evidence?.length){
+    const proof=reportElement('details');proof.append(reportElement('summary','查看判定依据'));
+    for(const e of d.evidence){
+      proof.append(reportElement('small',e.file+' · 第 '+e.line+' 行'),reportElement('pre',e.text));
+    }
+    box.append(proof);
+  }
+  if(data.affected?.length){
+    const cases=reportElement('details');cases.append(reportElement('summary','查看失败或未执行的 Case（'+data.affected.length+'）'));
+    for(const c of data.affected){
+      cases.append(reportElement('p',c.name+' · '+c.result+' · '+c.stage+' · DUT '+c.dut),reportElement('small',c.reason));
+      if(c.analysis?.finding)cases.append(analysisPanel(c.analysis,true));
+    }
+    box.append(cases);
+  }
+}
+async function readRegressionDetail(){
+  if(!selectedRegression || (detailFinished && Date.now()<nextDetailCheck) || (location.hash!=='#/regression' && location.hash!=='#/run/'+selectedRegression))return;
+  const version=++detailVersion;
+  try{
+    const res=await apiRead('/api/regressions/'+selectedRegression,{cache:'no-store',signal:AbortSignal.timeout(9500)});
+    if(!res.ok)throw Error('作业详情暂不可用。若为旧会话，请点「重新连接」。');
+    const d=await res.json();
+    if(version!==detailVersion)return;
+    q('reg-job').textContent=(d.job?'作业 #'+d.job:'未分配 Slurm ID')+' · '+(d.command||'');
+    q('reg-state').textContent='Slurm '+d.state+(d.node && d.node!=='(null)'?' · '+d.node:'')+(d.finished&&d.exit?' · 退出码 '+d.exit:'');
+    q('reg-verdict').textContent='本次结果 · '+(d.result||(d.finished?'未记录最终判定':'等待仿真报告'));
+    drawRunDiagnosis(d);
+    const files=q('run-artifacts');
+    files.replaceChildren();
+    const download=(name,label)=>{
+      const btn=document.createElement('button');btn.type='button';btn.textContent=label;
+      const rid=selectedRegression;
+      btn.onclick=async()=>{
+        try{const response=await apiRead('/api/run-artifacts/'+rid+'/'+name,{cache:'no-store'});
+          if(!response.ok)throw Error('原件不可用');
+          const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');
+          a.href=url;a.download=rid+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        }catch(e){btn.textContent=e.message}
+      };files.append(btn);
+    };
+    if(d.report)download('report.html','下载本轮 HTML');
+    for(const k of ['dv','rtl'])if(d.changes?.[k]?.sha256)download(k+'.patch','下载 '+k.toUpperCase()+' 已跟踪差异');
+    if(d.scopeReview)download('scope-review.json','下载三份实例清单');
+    if(d.dv||d.rtl){
+      const p=document.createElement('p');p.textContent=['DV '+(d.dv||'未知'),'RTL '+(d.rtl||'未知'),
+        ...Object.entries(d.changes||{}).filter(([,v])=>!v.complete).map(([k,v])=>k+'：'+v.reason)].join(' · ');files.append(p);
+    }
+    const scopeReview=q('scope-review');scopeReview.hidden=!d.scopeReview;
+    if(d.scopeReview){
+      const s=d.scopeReview;
+      const lines=[(s.finished===false?'运行前核对 · ':'')+'交付清单 '+(s.expected??'未提供')+' · CGen 展开 '+s.planned+' · 有环境和 RTL 终态 '+s.actual+' · 待核对 '+s.unresolved];
+      for(const [key,title] of [['missingFromPlan','展开缺少'],['extraInPlan','展开多出'],['missingFromRun','运行缺少'],['extraInRun','运行多出']]){
+        for(const r of s[key])lines.push(title+' · '+r.env+' / '+r.case+' × '+r.count)
+      }
+      scopeReview.querySelector('pre').textContent=lines.join('\n');
+    }
+    q('reg-verdict').className='verdict';
+    if(d.result)q('reg-verdict').dataset.state=d.result;else delete q('reg-verdict').dataset.state;
+    const failed=d.result==='FAIL'||(d.finished && d.state!=='COMPLETED' && d.result!=='PASS');
+    const log=q('reg-log'),report=q('reg-report'),links=q('reg-report-link');
+    const displayMode=selectedRegression+(failed?'/failed':'/live');
+    if(log.dataset.mode!==displayMode){log.open=!failed;log.dataset.mode=displayMode}
+    q('reg-path').textContent=d.log?'最近 120 行 · '+d.log:'本次没有 Slurm 输出文件';
+    q('reg-tail').textContent=d.tail||'等待作业写入日志。';
+    const hasReport=/^[a-f0-9]{64}$/.test(d.report||'');
+    links.hidden=!hasReport;links.replaceChildren();
+    if(!links.hidden){
+      const link=document.createElement('a');
+      link.href='#/archive/'+d.report;link.textContent='查看本轮 W3 报告';
+      links.append(link);
+    }
+    if(failed && hasReport && report.dataset.loaded!==d.report){
+      report.textContent='正在读取本轮失败分析…';
+      try{
+        const response=await apiRead('/api/w3-reports/'+d.report,{cache:'no-store',signal:AbortSignal.timeout(9000)});
+        if(!response.ok)throw Error();
+        const data=await response.json();
+        if(version!==detailVersion)return;
+        drawArchive(data,report);
+        report.dataset.loaded=d.report;
+      }catch{
+        if(version===detailVersion)report.textContent='本轮报告暂时无法读取，稍后将自动重试。';
+        return;
+      }
+    }else if(failed && !hasReport){
+      report.replaceChildren();
+    }
+    detailFinished=d.finished && Boolean(d.diagnosis||d.result) && (!hasReport||!failed||report.dataset.loaded===d.report);
+    nextDetailCheck=failed&&!hasReport?Date.now()+60000:Infinity;
+  }catch(e){if(version===detailVersion)q('reg-state').textContent=e.message}
+}
+function resetDetail(){
+  detailVersion++;detailFinished=false;previousDiagnosis='';nextDetailCheck=0;
+  q('reg-diagnosis').hidden=true;q('reg-diagnosis').replaceChildren();
+  q('reg-report').replaceChildren();delete q('reg-report').dataset.loaded;
+  q('reg-report-link').hidden=true;q('reg-log').open=false;delete q('reg-log').dataset.mode;
+  delete q('reg-verdict').dataset.state;
+  for(const id of ['reg-verdict','reg-path','reg-tail'])q(id).textContent='';
+}
+function selectRegression(r){
+  resetDetail();
+  selectedRegression=r.request;detailFinished=false;q('regression-details').hidden=false;
+  q('reg-job').textContent='作业 #'+r.job+' · '+r.command;
+  q('reg-state').textContent='正在读取状态…';
+  readRegressionDetail();
+}
+function regressionNames(){
+  return regCatalog?.[regFields.mode.value==='sim'?'cases':'batches']||[];
+}
+function regressionPartitions(previous){
+  if(!regCatalog)return;
+  const required=regFields.mode.value==='sim_batch'&&regCatalog.batchRoute?.partition;
+  const allowed=regCatalog.partitions.filter(p=>!required||p.name===required);
+  regFields.partition.replaceChildren(...(allowed.length?allowed.map(p=>new Option(p.name,p.name)):[new Option('无可用分区','')]));
+  if(allowed.some(p=>p.name===previous))regFields.partition.value=previous;
+}
+function closeRegressionNames(){
+  regList.hidden=true;regName.setAttribute('aria-expanded','false');
+  regName.removeAttribute('aria-activedescendant');regActive=-1;
+}
+function showRegressionNames(all=false){
+  if(!regCatalog||regBusy){closeRegressionNames();return}
+  const needle=all?'':regName.value.trim().toLowerCase();
+  const names=regressionNames().filter(name=>name.toLowerCase().includes(needle));
+  regList.replaceChildren();regActive=-1;regName.removeAttribute('aria-activedescendant');
+  for(const name of names){
+    const row=document.createElement('li');
+    row.setAttribute('role','option');row.setAttribute('aria-selected','false');row.textContent=name;
+    row.dataset.value=name;if(name==='all'&&regFields.mode.value==='sim_batch')row.textContent='all · CGen 内建全量';
+    row.id='reg-option-'+regList.children.length;regList.append(row);
+  }
+  if(!names.length){const empty=document.createElement('li');empty.textContent='没有匹配的名称';regList.append(empty)}
+  regList.hidden=false;regName.setAttribute('aria-expanded','true');
+}
+function chooseRegressionName(option){
+  regName.value=option.dataset.value;regName.dispatchEvent(new Event('input',{bubbles:true}));closeRegressionNames();
+}
+q('reg-name-toggle').onmousedown=e=>e.preventDefault();
+q('reg-name-toggle').onclick=()=>{const opening=regList.hidden;regName.focus();if(opening)showRegressionNames(true);else closeRegressionNames()};
+regName.onfocus=()=>showRegressionNames();
+regName.onclick=()=>{if(regList.hidden)showRegressionNames()};
+regName.onblur=closeRegressionNames;
+regList.onmousedown=e=>e.preventDefault();
+regList.onclick=e=>{const row=e.target.closest('[role=option]');if(row)chooseRegressionName(row)};
+regName.onkeydown=e=>{
+  if(e.key==='Escape'){e.preventDefault();closeRegressionNames();return}
+  if(e.key==='Enter'&&!regList.hidden&&regActive>=0){e.preventDefault();chooseRegressionName(regList.children[regActive]);return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  e.preventDefault();if(regList.hidden)showRegressionNames();
+  const rows=regList.querySelectorAll('[role=option]');if(!rows.length)return;
+  if(regActive>=0)rows[regActive].setAttribute('aria-selected','false');
+  regActive=regActive<0?(e.key==='ArrowDown'?0:rows.length-1):Math.max(0,Math.min(rows.length-1,regActive+(e.key==='ArrowDown'?1:-1)));
+  const row=rows[regActive];row.setAttribute('aria-selected','true');regName.setAttribute('aria-activedescendant',row.id);
+  row.scrollIntoView({block:'nearest'});
+};
+function previewRegression(){
+  const mode=regFields.mode.value,name=regName.value.trim(),rsim=regFields.rsim.value.trim();
+  const partition=regFields.partition.value, cores=regFields.cores;
+  const batch=regCatalog?.batch, minimum=mode==='sim'||!batch?1:Math.max(batch.run_batch_proc,batch.sim_batch_proc);
+  const max=regCatalog?.partitions.find(p=>p.name===partition)?.maxCores||64;
+  cores.min=String(minimum);cores.max=String(max);
+  const known=regressionNames().includes(name);
+  regName.setCustomValidity(regCatalog&&name&&!known?'请选择当前工作区内的完整名称。':'');
+  let hint=regLookupMessage;
+  if(regCatalog){
+    if(mode==='sim_batch'){
+      hint='Batch 至少需要 '+minimum+' 核（run_batch_proc='+batch.run_batch_proc+'，sim_batch_proc='+batch.sim_batch_proc+'）。';
+      const route=regCatalog.batchRoute;
+      if(route?.partition)hint+=' 当前 CGen 要求 '+[route.partition,route.node].filter(Boolean).join(' / ')+'。';
+    }
+    if(!partition)hint+=' 当前没有可选的提交分区。';
+    if(cores.valueAsNumber>max)hint+=' 所选分区每笔作业最多可申请 '+max+' 核。';
+    if(!regCatalog.personal)hint+=' 当前显示项目配置，绑定后可核对本人可提交的分区。';
+  }
+  q('reg-config-hint').textContent=hint;
+  q('regression-command').textContent=['cgen',mode,name||'<名称>',...(rsim?['rsim='+rsim]:[])].join(' ');
+  q('reg-allocation').textContent=(partition||'待选分区')+' · '+(cores.value||'—')+' 核';
+  regSubmit.disabled=regBusy||regAccepted||!regReady||!regCatalog?.personal||!known||!regForm.checkValidity();
+}
+function loadRegressionOptions(force=false){
+  const repo=regFields.repo.value.trim();
+  if(!force&&repo===regRepo&&(!regRetryAt||Date.now()<regRetryAt))return;
+  const previous=regFields.partition.value, version=++regLookup;
+  regRepo=repo;regCatalog=null;regRetryAt=0;clearTimeout(regTimer);closeRegressionNames();
+  regFields.partition.replaceChildren(new Option('读取分区中…',''));
+  regLookupMessage=repo?'正在读取工作区配置…':'请输入工作区路径。';previewRegression();
+  if(!repo)return;
+  regTimer=setTimeout(async()=>{
+    try{
+      const res=await apiRead('/api/regression-options?'+new URLSearchParams({repo}),{cache:'no-store',signal:AbortSignal.timeout(20000)});
+      const data=await res.json();if(version!==regLookup)return;
+      if(!res.ok)throw Error(data.message||'无法读取工作区配置。');
+      regCatalog=data;regLookupMessage='';
+      regressionPartitions(previous);
+      if(regDefaultCores)regFields.cores.value=regFields.mode.value==='sim'?data.singleCores:Math.max(data.batch.run_batch_proc,data.batch.sim_batch_proc);
+      if(document.activeElement===regName)showRegressionNames();
+    }catch(error){
+      if(version!==regLookup)return;
+      regCatalog=null;regFields.partition.replaceChildren(new Option('分区不可用',''));
+      regLookupMessage=error.message||'读取配置失败。';regRetryAt=Date.now()+30000;
+    }
+    previewRegression();
+  },250);
+}
+async function readRegressions(){
+  const response=await apiRead('/api/regressions',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+  if(!response.ok)throw Error(response.status===404?'当前会话版本较旧，请重新连接 Fastone。':'读取个人回归记录失败。');
+  const data=await response.json();
+  q('regression-user').textContent=data.user;
+  const list=q('regression-history');list.replaceChildren();
+  for(const r of data.recent){
+    const row=document.createElement('li'), line=document.createElement('small');
+    row.textContent=(r.job?'Slurm #'+r.job:r.message)+' · '+r.command;
+    line.textContent=new Date(r.time*1000).toLocaleString()+' · '+(r.partition||'compute')+' · '+(r.currentCores??r.cores)+' 核 · '+(r.log||r.repo);
+    row.append(line);
+    if(r.job){
+      const link=document.createElement('a');link.textContent='查看详情';
+      const root=location.pathname==='/embedded'?'https://bach-core-dv-workbench.famous-chick-8901.chatgpt.site':location.origin;
+      link.href=root+'/#/run/'+encodeURIComponent(r.request);link.target='_top';row.append(link);
+    }
+    list.append(row);
+  }
+  if(!list.children.length)list.textContent='暂无提交记录。';
+  regReady=true;
+  if(!selectedRegression && data.recent.some(r=>r.job))selectRegression(data.recent.find(r=>r.job));
+}
+regForm.oninput=event=>{
+  regRequest='';regAccepted=false;regSubmit.textContent='提交到 Fastone';
+  if(event.target===regFields.repo){
+    regName.value='';regDefaultCores=true;loadRegressionOptions();
+  }else if(event.target===regFields.mode){
+    regName.value='';closeRegressionNames();regDefaultCores=true;
+    regressionPartitions(regFields.partition.value);
+    regFields.cores.value=regFields.mode.value==='sim'||!regCatalog?1:Math.max(regCatalog.batch.run_batch_proc,regCatalog.batch.sim_batch_proc);
+  }else if(event.target===regFields.cores)regDefaultCores=false;
+  else if(event.target===regName)showRegressionNames();
+  q('regression-result').textContent='';previewRegression();
+};
+regForm.onsubmit=async event=>{
+  event.preventDefault();
+  previewRegression();if(regSubmit.disabled)return;
+  if(!regRequest)regRequest=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+  const body=Object.fromEntries(new FormData(regForm));
+  for(const key of ['name','repo','rsim'])body[key]=body[key].trim();
+  body.cores=Number(body.cores);body.request=regRequest;
+  regBusy=true;closeRegressionNames();
+  const fields=Array.from(regFields);fields.forEach(field=>field.disabled=true);
+  const out=q('regression-result');out.textContent='正在向 Slurm 提交……';
+  let accepted=false;
+  try{
+    const response=await fetch('/api/regressions',{method:'POST',headers:{'Content-Type':'application/json',...(sshKey?{Authorization:'Bearer '+sshKey}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.message||'提交失败，请核对参数。');
+    accepted=true;
+    out.textContent='Slurm 已受理作业 #'+result.job+' · '+result.user+' · '+result.partition+' · '+result.cores+' 核\n日志：'+result.log;
+    selectRegression(result);
+  }catch(e){out.textContent=e.message+' 可在计算节点核对；重试相同参数会复用本次提交编号。'}
+  finally{
+    fields.forEach(field=>field.disabled=false);regBusy=false;regAccepted=accepted;
+    if(accepted)regSubmit.textContent='已提交';
+    try{await readRegressions()}catch{}
+    previewRegression();
+  }
+};
+function isArchiveRoute(){
+  return location.hash==='#/report-import'||/^#\/archive\/[a-f0-9]{64}$/.test(location.hash);
+}
+function reportElement(tag,text){
+  const el=document.createElement(tag);el.textContent=text??'';return el;
+}
+function reportTable(table){
+  if(!table)return reportElement('p','本轮未归档。');
+  const scroll=reportElement('div'), el=reportElement('table'),head=el.createTHead().insertRow();
+  scroll.className='scroll';scroll.append(el);
+  table.columns.forEach(c=>head.append(reportElement('th',c)));
+  const body=el.createTBody();
+  for(const row of table.rows){
+    const tr=body.insertRow();
+    for(const value of row){
+      const cell=tr.insertCell();
+      if(typeof value==='string')cell.textContent=value;
+      else{
+        cell.textContent=value.label;
+        const details=reportElement('details');
+        details.append(reportElement('summary',value.summary),reportElement('pre',value.command));cell.append(details);
+      }
+    }
+  }
+  return scroll;
+}
+function drawArchive(r,view=q('archive-view')){
+  const m=r.meta;
+  view.replaceChildren(reportElement('h2',m.title),reportElement('p','CGen Run '+m.run));
+  if(view.id==='archive-view'){
+    const badge=reportElement('strong',m.verdict);badge.className='verdict';badge.dataset.state=m.verdict;
+    view.prepend(badge);
+  }
+  if(r.diagnosis)view.append(reportElement('h3',r.diagnosis.title),reportElement('strong',r.diagnosis.note),reportTable(r.diagnosis.table));
+  else if(r.preliminary?.finding)view.append(analysisPanel(r.preliminary));
+  const metrics=reportElement('div');metrics.className='report-metrics';view.append(metrics);
+  for(const [label,value] of [['RTL 总例数',m.total],['通过',m.passed],['失败',m.failed],['未运行',m.unrun],...(m.unknown?[['未知',m.unknown]]:[]),['RTL 通过率',m.rate||'—']]){
+    const card=reportElement('div',label);card.append(reportElement('strong',value));metrics.append(card);
+  }
+  view.append(reportElement('h3','同轮 URG 覆盖率（%）'),reportTable(r.coverage),reportElement('h3','分阶段结果'),reportTable(r.stages));
+  const cases=reportElement('details');
+  cases.append(reportElement('summary','本轮逐例结果（'+(r.cases?.rows.length??'—')+' 条）'),reportTable(r.cases));view.append(cases);
+  for(const section of [r.analysis,r.exceptions].filter(Boolean)){
+    view.append(reportElement('h3',section.title));if(section.note)view.append(reportElement('p',section.note));
+    view.append(reportTable(section.table));
+  }
+  const dl=reportElement('dl');
+  for(const [key,value] of r.versions)dl.append(reportElement('dt',key),reportElement('dd',value));
+  view.append(reportElement('h3','本轮版本和日志'),dl);
+}
+let archiveLoaded='';
+async function loadArchive(){
+  const route=location.hash;
+  if(route==='#/report-import'||archiveLoaded===route)return;
+  archiveLoaded=route;
+  try{
+    const res=await apiRead('/api/w3-reports/'+route.split('/').pop(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw Error(res.status===404?'此账号没有该报告。':'暂时无法读取报告。');
+    const data=await res.json();
+    if(location.hash===route){drawArchive(data);q('archive-notice').textContent=''}
+  }catch(e){if(location.hash===route){archiveLoaded='';q('archive-notice').textContent=e.message}}
+}
+q('archive-import').onsubmit=async e=>{
+  e.preventDefault();const button=e.currentTarget.querySelector('button'),file=q('archive-file').files[0];
+  if(!file||button.disabled)return;
+  if(file.size>8*1024*1024){q('archive-notice').textContent='请选择不超过 8 MiB 的报告。';return}
+  button.disabled=true;
+  try{
+    const response=await fetch('/api/w3-reports',{method:'POST',headers:{'Content-Type':'application/octet-stream',...(sshKey?{Authorization:'Bearer '+sshKey}:{})},body:file});
+    const data=await response.json();
+    if(!response.ok)throw Error(data.message||'导入失败。');
+    location.hash='/archive/'+data.id;
+  }catch(err){q('archive-notice').textContent=err.message}finally{button.disabled=false}
+};
+let pbStarted=false,pbData=null,pbItem=null,pbSeq=0,pbBusy=false,pbAction='';
+let pbLink=location.pathname==='/shared-bugs'?new URLSearchParams(location.search):null;
+let pbWeekSelection=null;
+function pbWeekDetails(w){
+  const selected=pbWeekSelection,detail=q('pb-week-detail');
+  detail.hidden=!selected;
+  if(!selected)return;
+  const {kind,value,label}=selected,weekly=pbData.weekly;
+  const entries=[];
+  for(const r of pbData.rows){
+    const member=weekly.members[r.env+'/'+r.id];
+    if(!member)continue;
+    if(kind==='added'||kind==='module'){
+      if(member.week!==w.start)continue;
+      if(kind==='module'&&(String(r.module||'').trim()||'未标注模块').toLowerCase()!==value)continue;
+    }else{
+      if(w!==weekly.weeks[0]&&(!member.week||member.week>w.start))continue;
+      if(kind==='env'&&r.env!==value)continue;
+    }
+    entries.push({r,member});
+  }
+  entries.sort((a,b)=>(b.member.created||'').localeCompare(a.member.created||'')||a.r.env.localeCompare(b.r.env)||b.r.id.localeCompare(a.r.id));
+  q('pb-week-detail-title').textContent=label+' · '+entries.length+' 条';
+  const body=q('pb-week-rows');body.replaceChildren();
+  for(const {r,member} of entries){
+    const tr=body.insertRow(),btn=reportElement('button',r.env+' / '+r.id);btn.type='button';
+    btn.onclick=()=>{if(pbBusy)return;q('pb-env').value=r.env;pbRows();pbOpen(r.env,r.id)};
+    tr.insertCell().append(btn);
+    for(const v of [member.created||'待核对',r.module||'未标注模块',r.status,r.creator||'—',r.issue])tr.insertCell().textContent=v;
+  }
+  q('pb-week-empty').hidden=entries.length>0;body.closest('.scroll').hidden=!entries.length;
+}
+function pbWeek(){
+  const data=pbData?.weekly,w=data?.weeks?.find(x=>x.start===q('pb-week').value);
+  if(!w){pbWeekSelection=null;q('pb-week-detail').hidden=true;return}
+  if(pbWeekSelection?.kind==='module'&&!w.modules.some(m=>m.name.toLowerCase()===pbWeekSelection.value))pbWeekSelection=null;
+  const stat=(text,kind,label,value='')=>{
+    const b=reportElement('button',text);b.type='button';b.className='pb-stat';b.setAttribute('aria-controls','pb-week-detail');
+    b.setAttribute('aria-label','查看'+label+'明细');b.setAttribute('aria-expanded',String(pbWeekSelection?.kind===kind&&pbWeekSelection.value===value));
+    b.onclick=()=>{
+      for(const other of q('pb-weekly').querySelectorAll('.pb-stat'))other.setAttribute('aria-expanded',String(other===b));
+      pbWeekSelection={kind,value,label};pbWeekDetails(w);
+    };return b;
+  };
+  q('pb-week-count').replaceChildren(stat(w.added+'（新增）','added','本周新增'),' / ',
+    stat((data.undated&&w!==data.weeks[0]?'≥ ':'')+w.total+'（total）','total','双库累计'));
+  const mods=q('pb-week-modules');mods.replaceChildren();
+  if(!w.modules.length)mods.textContent='本周暂无新增';
+  w.modules.forEach((m,i)=>{const span=document.createElement('span');if(i)span.append('＋ ');span.append(stat(m.name+' '+m.count,'module',m.name+' 新增',m.name.toLowerCase()));mods.append(span)});
+  const envStat=env=>stat(env+' '+w.byEnv[env],'env',env+' 累计',env);
+  q('pb-week-note').replaceChildren('累计 · ',envStat('bach_dv'),' ＋ ',envStat('rvcore_dv'),'（含已关闭）'+
+    (data.undated?' · '+data.undated+' 条创建日期待核对，未计入周新增':''));
+  pbWeekDetails(w);
+}
+q('pb-week-close').onclick=()=>{
+  const trigger=q('pb-weekly').querySelector('.pb-stat[aria-expanded=true]');
+  if(trigger){trigger.setAttribute('aria-expanded','false');trigger.focus()}
+  pbWeekSelection=null;q('pb-week-detail').hidden=true;
+};
+function pbWeeks(data){
+  const box=q('pb-weekly'),select=q('pb-week'),previous=select.value;
+  box.hidden=!data;
+  if(!data)return;
+  const weeks=data.weeks||[];
+  select.replaceChildren(...weeks.map((w,i)=>new Option((i?'':'本周 · ')+w.start+' 至 '+w.end,w.start)));
+  if(weeks.some(w=>w.start===previous))select.value=previous;
+  select.hidden=box.querySelector('ol').hidden=!weeks.length;
+  q('pb-week-note').textContent=data.error||'';
+  pbWeek();
+}
+q('pb-week').onchange=pbWeek;
+const pbNames={create:'正式提单',analysis:'追加分析',escape:'追加逃逸分析',close:'关闭',reopen:'重开'};
+async function pbRead(args){
+  const r=await apiRead('/api/project-bugs?'+new URLSearchParams(args),{cache:'no-store'});
+  const data=await r.json();
+  if(!r.ok)throw Error(data.message||'项目 Bug 库读取失败。');return data;
+}
+function pbClear(){
+  ++pbSeq;pbItem=null;q('pb-detail').hidden=q('pb-form').hidden=true;
+}
+function pbRows(){
+  const env=q('pb-env').value,status=q('pb-status').value,body=q('pb-rows');body.replaceChildren();
+  const rows=pbData.rows.filter(r=>r.env===env&&(!status||r.status===status));
+  for(const r of rows){
+    const tr=body.insertRow(),b=reportElement('button',r.id);b.onclick=()=>pbOpen(env,r.id);tr.insertCell().append(b);
+    for(const v of [r.module,r.status,r.issue])tr.insertCell().textContent=v;
+  }
+  q('pb-notice').textContent=rows.length+' 条 · main @ '+pbData.commit.slice(0,12);
+}
+async function pbLoad(force=false){
+  pbStarted=true;pbClear();q('pb-create').disabled=true;q('pb-refresh').disabled=true;
+  q('pb-notice').textContent='正在使用当前 Fastone 账号读取项目库…';
+  try{
+    const data=await pbRead(force?{refresh:'1'}:{}),sel=q('pb-env'),old=sel.value;pbData=data;
+    pbWeeks(data.weekly);
+    sel.replaceChildren(...Object.keys(data.envs).sort().map(n=>new Option(n,n)));
+    if(old in data.envs)sel.value=old;
+    const targetEnv=pbLink?.get('env'),targetId=pbLink?.get('id');
+    pbLink=null;
+    if(targetEnv&&Object.hasOwn(data.envs,targetEnv))sel.value=targetEnv;
+    pbRows();q('pb-create').disabled=!sel.value;
+    if(targetEnv&&targetId){
+      if(sel.value===targetEnv&&/^BUG-[0-9]{4}$/.test(targetId))await pbOpen(targetEnv,targetId);
+      else q('pb-notice').textContent='未找到链接对应的 Bug 环境或编号。';
+    }
+  }catch(e){pbData=null;pbWeeks(null);q('pb-rows').replaceChildren();q('pb-notice').textContent=e.message}
+  finally{q('pb-refresh').disabled=false}
+}
+async function pbOpen(env,id){
+  if(pbBusy)return;
+  pbClear();const seq=pbSeq;
+  try{
+    const item=await pbRead({env,id});if(seq!==pbSeq)return;
+    pbItem=item;
+    const box=q('pb-detail'),rec=item.record;box.replaceChildren(reportElement('h3',env+' / '+id),reportElement('p',rec.fail_info||rec.issue||''),reportElement('p',rec.module+' · '+rec.status));
+    const bar=reportElement('div');bar.className='pb-actions';
+    for(const action of ['analysis','escape',rec.status==='closed'?'reopen':'close']){
+      const b=reportElement('button',pbNames[action]);b.onclick=()=>pbEdit(action);bar.append(b)
+    }
+    box.append(bar);
+    for(const [key,label] of [['occurrences','发现现场'],['analyses','原因分析'],['escape_analyses','逃逸分析'],['resolutions','关闭记录']]){
+      if(!rec[key]?.length)continue;
+      const d=reportElement('details');d.append(reportElement('summary',label+'（'+rec[key].length+'）'),reportElement('pre',JSON.stringify(rec[key],null,2)));box.append(d);
+    }
+    box.hidden=false;box.scrollIntoView({block:'nearest'});
+  }catch(e){if(seq===pbSeq)q('pb-notice').textContent=e.message}
+}
+function pbEdit(action){
+  if(pbBusy||!pbData)return;
+  pbAction=action;const env=q('pb-env').value, form=q('pb-form'),fields=q('pb-fields');fields.replaceChildren();
+  q('pb-action').textContent=pbNames[action]+' · '+env+(action==='create'?'':' / '+pbItem.record.bug_id);
+  function field(name,label,choices,required=true){
+    const l=reportElement('label',label),input=document.createElement(choices?'select':'input');
+    if(choices)for(const v of choices)input.add(new Option(v,v));else input.maxLength=2000;
+    input.name=name;input.required=required;l.append(input);fields.append(l);return input;
+  }
+  const scene=()=>field('rsim','仿真现场（采集该目录当前 run.log）',['',...pbData.envs[env]]);
+  if(action==='create'){
+    field('module','模块');field('issue','Fail 现象');field('types','类型（func / perf / timing / ppa，多项用英文逗号分隔）');
+    field('analysis','初步分析（选填）',null,false);scene();
+  }else if(action==='analysis')field('analysis','原因分析');
+  else if(action==='escape'){field('stage','发现阶段');field('analysis','逃逸分析')}
+  else if(action==='reopen')scene();
+  else{
+    const disp=field('disposition','关闭类型',['fixed','accepted','invalid']),resolver=field('resolvers','解决人（多位用逗号分隔）'),reason=field('reason','关闭原因'),rsim=scene();
+    field('analysis','补充分析（选填）',null,false);
+    disp.onchange=()=>{for(const [input,show] of [[resolver,disp.value!=='invalid'],[reason,disp.value!=='fixed'],[rsim,disp.value==='fixed']]){
+      input.disabled=!show;input.parentNode.hidden=!show;
+    }};disp.onchange();
+  }
+  form.hidden=false;form.scrollIntoView({block:'nearest'});fields.querySelector('input,select')?.focus();
+}
+q('pb-refresh').onclick=()=>{if(!pbBusy)pbLoad(true)};
+q('pb-env').onchange=q('pb-status').onchange=()=>{pbClear();if(pbData)pbRows()};
+q('pb-create').onclick=()=>{pbClear();pbEdit('create')};
+q('pb-cancel').onclick=()=>{if(!pbBusy)q('pb-form').hidden=true};
+q('pb-form').onsubmit=async e=>{
+  e.preventDefault();if(pbBusy)return;
+  const form=e.target,env=q('pb-env').value,body=Object.assign({env,action:pbAction},Object.fromEntries(new FormData(form)));
+  if(pbAction!=='create')Object.assign(body,{id:pbItem.record.bug_id,version:pbItem.version});
+  if(!confirm(pbNames[pbAction]+' · '+env+' / '+(body.id||body.module)+'：确认写入共享 Git 项目库？'))return;
+  const signature=JSON.stringify(body);
+  if(form._signature!==signature){form._signature=signature;form._request=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')}
+  body.request=form._request;pbBusy=true;
+  const buttons=[q('pb-env'),q('pb-status'),q('pb-create'),q('pb-refresh'),...form.querySelectorAll('button')];
+  buttons.forEach(b=>b.disabled=true);q('pb-write-status').textContent='正在执行 Bug Tool 并推送…';
+  try{
+    const r=await fetch('/api/project-bugs',{method:'POST',headers:{'Content-Type':'application/json',...(sshKey?{Authorization:'Bearer '+sshKey}:{})},body:JSON.stringify(body)});
+    const d=await r.json();if(!r.ok)throw Error(d.message||'写入失败。');
+    form._signature=null;form.hidden=true;
+    q('pb-write-status').textContent='已写入 '+d.env+' / '+d.id+' · '+d.commit.slice(0,12);
+    await pbLoad();pbBusy=false;if(pbData)await pbOpen(d.env,d.id);
+  }catch(err){q('pb-write-status').textContent=err.message+' 如 Git 返回结果不明确，请刷新项目库核对。'}
+  finally{pbBusy=false;buttons.forEach(b=>b.disabled=false);q('pb-create').disabled=!pbData}
+};
+let casePage=1,summaryPage=1,caseSerial=0,caseLoaded=0,selectedCase='',caseQuery='';
+function isCaseRoute(){return location.hash==='#/case-history'||location.hash.startsWith('#/case-history/')}
+async function loadCases(){
+  const seq=++caseSerial, route=location.hash, detail=Boolean(selectedCase);
+  const query=new URLSearchParams(detail?{view:'runs',case_name:selectedCase,page:casePage,result:q('case-result').value}:
+    {view:'summary',q:caseQuery,page:summaryPage});
+  caseLoaded=Date.now();
+  try{
+    const res=await apiRead('/api/case-history?'+query,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+    if(!res.ok)throw Error('无法读取用例记录，请刷新或重新连接 Fastone。');
+    const data=await res.json();
+    if(seq!==caseSerial||location.hash!==route)return;
+    if(detail)casePage=data.page;else summaryPage=data.page;
+    const body=q('case-rows');body.replaceChildren();
+    for(const r of data.rows){
+      if(!detail){
+        const tr=body.insertRow(),link=reportElement('a',r.case_name);
+        link.href='#/case-history/'+encodeURIComponent(r.case_name);link.style.color='var(--green)';
+        tr.insertCell().append(link);tr.insertCell().textContent=r.run_count;
+        continue;
+      }
+      const tr=body.insertRow(), date=tr.insertCell(), name=tr.insertCell(), status=tr.insertCell(), reason=tr.insertCell(), env=tr.insertCell();
+      date.append(reportElement('span',r.at?new Date(r.at*1000).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'未记录'),reportElement('small',r.timeType));
+      name.append(reportElement('strong',r.name),reportElement('small',r.kind+' · #'+r.job));
+      const verdict=reportElement('strong',r.result);verdict.className='verdict';verdict.dataset.state=r.result;status.append(verdict);
+      const d=r.diagnosis;
+      reason.textContent=d?[d.stage,d.reason,'DUT '+d.dut].filter(Boolean).join(' · '):r.reason||'—';
+      if(d?.analysis?.finding)reason.append(analysisPanel(d.analysis,true));
+      const scene=r.scene||{}, details=reportElement('details');
+      env.append(reportElement('span',scene.description||'Scene 描述未留存'),details);
+      if(scene.origin)env.insertBefore(reportElement('small',scene.origin),details);
+      details.append(reportElement('summary','查看当时环境'));
+      for(const [label,value] of [['RTL',r.rtl],['验证平台',r.verify],['工作区',r.workspace],['节点',r.node],['仿真环境',[r.env,r.rsim].filter(Boolean).join(' / ')],['Scene',scene.path],['场景 / 子场景',[scene.base,scene.sub].filter(Boolean).join(' / ')],['模式',[scene.mode,scene.sceneMode].filter(Boolean).join(' / ')],['Scene 文件 SHA-256',scene.sha],['执行命令',r.command]])
+        details.append(reportElement('div',label+' · '+(value||'未留存')));
+    }
+    const pages=Math.max(1,Math.ceil(data.total/50));
+    q('case-count').textContent=data.total?'共 '+data.total+(detail?' 条运行记录':' 个 Case')+' · 第 '+data.page+' / '+pages+' 页':'没有匹配的记录。';
+    q('case-prev').disabled=data.page<=1;q('case-next').disabled=data.page>=pages;
+  }catch(e){if(seq===caseSerial&&location.hash===route)q('case-count').textContent=e.message}
+}
+q('case-filters').onsubmit=e=>{e.preventDefault();caseQuery=q('case-query').value;summaryPage=1;loadCases()};
+q('case-result').onchange=()=>{casePage=1;loadCases()};
+q('case-refresh').onclick=()=>loadCases();
+function turnCasePage(step){if(selectedCase)casePage+=step;else summaryPage+=step;loadCases()}
+q('case-prev').onclick=()=>turnCasePage(-1);
+q('case-next').onclick=()=>turnCasePage(1);
+function showRoute(){
+  const path=location.hash.slice(1);
+  q('project-bugs').hidden=path!=='/project-bugs';
+  if(path==='/project-bugs'){
+    for(const id of ['case-history','overview','detail','regression','archived'])q(id).hidden=true;
+    document.querySelector('main > header').hidden=true;return;
+  }
+  q('case-history').hidden=!isCaseRoute();
+  if(isCaseRoute()){
+    let name='';
+    try{name=decodeURIComponent(path.slice('/case-history/'.length))}catch{location.replace('#/case-history');return}
+    if(name!==selectedCase){casePage=1;q('case-result').value='';selectedCase=name}
+    const detail=Boolean(name);
+    q('case-title').textContent=name;
+    for(const id of ['case-detail-title','case-result-label','case-run-columns'])q(id).hidden=!detail;
+    for(const id of ['case-search-label','case-search','case-summary-columns'])q(id).hidden=detail;
+    q('case-rows').replaceChildren();q('case-count').textContent='正在读取…';
+    q('case-prev').disabled=q('case-next').disabled=true;
+    for(const id of ['overview','detail','regression','archived'])q(id).hidden=true;
+    document.querySelector('main > header').hidden=true;caseLoaded=0;return;
+  }
+  q('archived').hidden=!isArchiveRoute();
+  if(isArchiveRoute()){
+    for(const id of ['overview','detail','regression'])q(id).hidden=true;
+    document.querySelector('main > header').hidden=true;
+    q('archive-import').hidden=path!=='/report-import';
+    q('archive-view').replaceChildren();archiveLoaded='';
+    q('archive-notice').textContent=path==='/report-import'?'导入后只在当前账号的报告中心显示。':'正在读取归档…';
+    return;
+  }
+  const direct=/^\/run\/([a-f0-9]{32})$/.exec(path);
+  document.body.classList.toggle('job-only',Boolean(direct));
+  const regression=path==='/regression'||Boolean(direct);
+  q('regression').hidden=!regression;
+  document.querySelector('main > header').hidden=regression;
+  if(regression){
+    q('overview').hidden=true;q('detail').hidden=true;
+    if(direct){if(selectedRegression!==direct[1])resetDetail();selectedRegression=direct[1];q('regression-details').hidden=false}
+    else {loadRegressionOptions();previewRegression()}
+    return;
+  }
+  q('overview').hidden=Boolean(path);q('detail').hidden=!path;
+  if(!latest)return;
+  const selected=latest.nodes.find(n=>path==='/node/'+encodeURIComponent(n.name));
+  q('scope').hidden=!selected?.activity;
+  if(selected){
+    if(scope===null)scope=selected.role==='login'?'all':'mine';
+    q('mine').textContent=selected.role==='login'?'我的进程':'我的作业';
+    q('mine').setAttribute('aria-pressed',scope==='mine');q('everyone').setAttribute('aria-pressed',scope==='all');
+  }
+  for(const id of ['waiting','finished'])q(id).hidden=selected?.role!=='compute' || !selected?.activity;
+  if(path){
+    const node=latest.nodes.find(n=>path==='/node/'+encodeURIComponent(n.name));
+    if(node){
+      const old=q('activities').firstElementChild;
+      if(!old || old.id!=='detail-'+node.name)q('activities').replaceChildren();
+      if(node.activity){activityPanel(node);if(node.role==='compute')jobPanels(node)}
+      else q('activities').textContent='正在读取节点明细';
+    }else q('activities').textContent=latest.status==='starting'?'正在读取节点':'未找到该节点';
+  }else{
+    q('activities').replaceChildren();q('count').textContent=latest.nodes.length+' 个节点';
+    q('nodes').replaceChildren(...latest.nodes.map(renderNode));
+  }
+}
+window.addEventListener('hashchange',()=>{scope=null;q('notice').textContent='';if(dialog.open)dialog.close();showRoute();refresh()});
+window.addEventListener('message',async event=>{
+  if(location.pathname!=='/embedded'||location.hash!=='#/catalog'||!sshKey||
+     event.source!==parent||event.origin!=='https://bach-core-dv-workbench.famous-chick-8901.chatgpt.site'||
+     event.data?.type!=='fastone-remove-task-record'||!/^[a-f0-9]{32}$/.test(event.data.request)||!event.ports[0])return;
+  const port=event.ports[0];
+  try{
+    const response=await fetch('/api/remove-task-record',{method:'POST',headers:{Authorization:'Bearer '+sshKey,'Content-Type':'application/json'},
+      body:JSON.stringify({request:event.data.request}),signal:AbortSignal.timeout(15000)});
+    const data=await response.json();
+    port.postMessage(response.ok?{request:data.request}:{message:data.message||'删除未完成，请刷新后重试。'});
+  }catch{port.postMessage({message:'个人会话暂不可用，请重新连接 Fastone 后重试。'})}
+  finally{port.close()}
+});
+async function refresh(){
+  if(location.hash==='#/project-bugs'){if(!pbStarted)await pbLoad();return}
+  if(isCaseRoute()){if(Date.now()-caseLoaded>60000)await loadCases();return}
+  if(isArchiveRoute()){await loadArchive();return}
+  if(location.hash==='#/catalog' && location.pathname==='/embedded'){
+    let catalog=null;
+    try{
+      const response=await apiRead('/api/task-catalog',{cache:'no-store',signal:AbortSignal.timeout(9500)});
+      if(response.ok)catalog=await response.json();
+    }catch{}
+    parent.postMessage({type:'fastone-task-catalog',catalog},'https://bach-core-dv-workbench.famous-chick-8901.chatgpt.site');
+    return;
+  }
+  if(/^#\/run\/[a-f0-9]{32}$/.test(location.hash)){await readRegressionDetail();return}
+  if(location.hash==='#/regression'){
+    loadRegressionOptions();
+    if(regProjectPreview){q('regression-user').textContent='配置预览 · 绑定个人执行端后可提交';return}
+    if(!regReady)try{
+      await readRegressions();previewRegression();q('regression-result').textContent='';
+    }catch(e){q('regression-result').textContent=e.message}
+    else await readRegressionDetail();
+    return;
+  }
+  const status=q('status');
+  try{
+    const route=location.hash;
+    const response=await apiRead(route.length>1?'/api/status':'/api/overview',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+    if(!response.ok){
+      status.classList.add('warn');
+      status.textContent=response.status===403?'此页未登录，请双击桌面的 Fastone 节点监控':response.status===503?'fastone 采样服务暂不可用，10 秒后重试':'监控接口返回 HTTP '+response.status;
+      return;
+    }
+    const s=await response.json(), stale=s.time && Date.now()/1000-s.time>25;
+    if(route!==location.hash)return;
+    lastTime=s.time?new Date(s.time*1000).toLocaleTimeString('zh-CN',{hour12:false}):'';
+    status.classList.toggle('warn',Boolean(stale || s.status==='slurm-unavailable'));
+    status.textContent=s.status==='starting'?'正在采样':(stale?'采样延迟':s.status==='ok'?'最近更新':'Slurm 暂不可用')+' · '+lastTime;
+    latest=s;q('account').textContent=s.personal?s.owner+' · ':'';showRoute();
+    if(s.nodes.some(n=>n.role==='compute' && route==='#/node/'+encodeURIComponent(n.name)))readHistory();
+  }catch(e){status.classList.add('warn');status.textContent=(e.name==='TypeError' && e.message.toLowerCase().includes('fetch')?'无法连接个人监控服务，请重新打开快捷方式':e.name==='TimeoutError'?'采样请求超时，10 秒后重试':'无法读取或显示节点数据，10 秒后重试')+(lastTime?' · 最近更新 '+lastTime:'')}
+}
+initLogin().then(()=>{showRoute();refresh();setInterval(refresh,10000)}).catch(e=>{q('status').textContent=e.message});
+</script>
+</html>

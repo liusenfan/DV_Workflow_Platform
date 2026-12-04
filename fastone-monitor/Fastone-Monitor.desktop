@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Fastone Node Monitor
+Name[zh_CN]=Fastone 节点监控
+Comment=Open the node monitor using your Fastone desktop account
+Exec=/usr/bin/nice -n 10 /usr/bin/python3 -EsB /var/tmp/fastone-monitor-2045/session.py --desktop
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;

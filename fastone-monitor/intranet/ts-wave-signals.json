@@ -1,0 +1,7 @@
+{
+  "入口": ["r2t_trigger_valid[0]", "r2t_trigger_ready[0]", "ingress_valid", "ingress_ready", "datain_uid_lookup_req_valid", "datain_uid_lookup_rsp_valid", "datain_create_valid", "datain2dte_cand_valid"],
+  "Stream Map": ["map_entry_valid[0]", "tg_lut_req_valid[0]", "tg_lut_rsp_valid[0]", "tg_update_valid[0]", "map_credit_wait_valid[0]", "credit_grant_valid[0]"],
+  "任务下发": ["ts2dtecore_task_valid", "dtecore2ts_task_ready", "ts2mucore_task_valid", "mucore2ts_task_ready", "ts2vucore_task_valid", "vucore2ts_task_ready"],
+  "完成回执": ["dte2ts_done_valid", "mucore2ts_done_valid", "mu2ts_done_valid", "vucore2ts_done_valid", "vu2ts_done_valid", "td2sm_rmem_return_valid"],
+  "退休": ["u_stream_map.head_retire_eligible", "u_stream_map.retire_hold_load", "u_stream_map.retire_hold_valid_r", "u_stream_map.retire_fire", "t2r_credit_release_valid"]
+}

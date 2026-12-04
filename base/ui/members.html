@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>账号审批 · Bach Core DV</title><link rel="stylesheet" href="/account.css"><script defer src="/account.js"></script></head>
+<body data-page="admin"><main class="management"><a href="/#/workbench">返回工作台</a><h1>账号审批与权限</h1><p>普通用户可以提交本地回归。管理员还可以审批申请和管理其他账号。</p>
+<div class="toolbar"><label>账号状态 <select id="scope"><option value="pending">待审批</option><option value="all">全部账号</option></select></label><button type="button" id="refresh">刷新</button></div>
+<p id="message" role="status"></p><div class="table"><table><thead><tr><th>用户名 / 姓名</th><th>团队</th><th>申请时间</th><th>状态</th><th>角色</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main></body></html>

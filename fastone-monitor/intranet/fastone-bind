@@ -1,0 +1,184 @@
+#!/usr/bin/python3 -EsB
+"""Start the calling Linux user's agent and optionally claim a workbench pairing."""
+import argparse
+import errno
+import fcntl
+import getpass
+import http.client
+import json
+import os
+from pathlib import Path
+import pwd
+import re
+import signal
+import socket
+import struct
+import stat
+import subprocess
+import sys
+import time
+import warnings
+
+from environment_agent_runtime import connect_owned, private_file, runtime_directory
+
+
+PUBLIC = Path('/var/tmp/fastone-monitor-2045')
+GATEWAY_UID = 2045
+
+
+def agent_ready(endpoint, uid, login, gateway_uid):
+    try:
+        sock = connect_owned(endpoint, uid)
+    except OSError as error:
+        if error.errno in (errno.ENOENT, errno.ECONNREFUSED):
+            return False
+        raise
+    with sock:
+        sock.sendall(b'GET /api/environment-health HTTP/1.0\r\nHost: localhost\r\n\r\n')
+        with http.client.HTTPResponse(sock) as response:
+            response.begin()
+            if response.status != 200:
+                raise ValueError('该账号已有其他版本的执行端。请联系管理员核对运行版本。')
+            data = response.read(2049)
+    if len(data) > 2048:
+        raise ValueError('个人执行端的健康检查响应过长。')
+    health = json.loads(data.decode('utf-8'))
+    if not isinstance(health, dict) or any(health.get(k) != v for k, v in (
+            ('protocol', 1), ('uid', uid), ('login', login), ('gatewayUid', gateway_uid))):
+        raise ValueError('已有执行端的版本或执行身份不匹配，请联系管理员。')
+    return True
+
+
+def ensure_agent(bundle, account, gateway_uid, runtime_base=Path('/tmp')):
+    folder = runtime_directory(runtime_base, account.pw_uid)
+    endpoint = folder / 'web.sock'
+    def ready():
+        return agent_ready(endpoint, account.pw_uid, account.pw_name, gateway_uid)
+
+    if ready():
+        return
+    with private_file(folder / 'lock') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            # Another starter or an existing agent holds the lifetime lock.
+            child = None
+        else:
+            if ready():
+                return
+            env = dict(os.environ, HOME=account.pw_dir, USER=account.pw_name,
+                       LOGNAME=account.pw_name, WORKBENCH_AGENT_DIR=str(runtime_base))
+            with private_file(folder / 'agent.log') as log:
+                child = subprocess.Popen(
+                    ['/usr/bin/python3', '-EsB', str(bundle / 'agent.py'), str(gateway_uid),
+                     '--lock-fd', str(lock.fileno())], cwd=str(bundle), env=env,
+                    start_new_session=True, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                    pass_fds=(lock.fileno(),))
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            if ready():
+                return
+            if child is not None and child.poll() is not None:
+                break
+            time.sleep(0.1)
+    raise ValueError('个人执行端尚未就绪。请查看 {} 后再执行重连命令。'.format(folder / 'agent.log'))
+
+
+def upgrade_agent(account):
+    """Stop only this user's verified agent listener; Slurm jobs are independent."""
+    endpoint = runtime_directory(Path('/tmp'), account.pw_uid) / 'web.sock'
+    try:
+        with connect_owned(endpoint, account.pw_uid) as sock:
+            pid, uid, _ = struct.unpack('iII', sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+    except OSError as exc:
+        if exc.errno in (errno.ENOENT, errno.ECONNREFUSED):
+            return
+        raise
+    process = Path('/proc') / str(pid)
+    args = (process / 'cmdline').read_bytes().rstrip(b'\0').decode().split('\0')
+    if uid != account.pw_uid or process.stat().st_uid != uid or not any(Path(arg).name == 'agent.py' for arg in args):
+        raise ValueError('无法确认已有个人执行端进程，未执行升级。')
+    from environment_manager import agent_call
+    if agent_call(endpoint.parent).get('environmentConfig',0)>=2:
+        for _ in range(180):
+            if not agent_call(endpoint.parent,'POST','/api/environment-drain',{'drain':True})['active']:break
+            time.sleep(1)
+        else:
+            agent_call(endpoint.parent,'POST','/api/environment-drain',{'drain':False})
+            raise ValueError('仍有请求处理中，接入已取消，请稍后重试。')
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(80):
+        if not process.exists():
+            return
+        time.sleep(.1)
+    raise ValueError('个人执行端尚未退出，请稍后重新执行升级。')
+
+
+def claim(path, gateway_uid, code, account):
+    with connect_owned(path, gateway_uid) as sock:
+        sock.sendall(json.dumps(dict(action='claim', code=code)).encode('ascii') + b'\n')
+        with sock.makefile('rb') as stream:
+            line = stream.readline(4097)
+    if len(line) > 4096 or not line.endswith(b'\n'):
+        raise ValueError('配对服务响应无效。请回到工作台查看配对状态。')
+    reply = json.loads(line.decode('utf-8'))
+    if not isinstance(reply, dict):
+        raise ValueError('配对服务响应无效。')
+    if reply.get('ok') is not True:
+        raise ValueError(str(reply.get('message') or '工作台未接受配对码。'))
+    if (reply.get('state') != 'claimed' or reply.get('uid') != account.pw_uid or
+            reply.get('login') != account.pw_name):
+        raise ValueError('配对服务返回的执行身份不匹配。请回到工作台查看配对状态。')
+
+
+def main():
+    parser = argparse.ArgumentParser(description='连接本人的 Fastone 执行环境')
+    parser.add_argument('--reconnect', action='store_true', help='启动已绑定账号的执行端')
+    parser.add_argument('--upgrade', action='store_true', help='升级本人的执行端，不停止 Slurm 仿真作业')
+    args = parser.parse_args()
+    if socket.gethostname().split('.')[0].lower() != 'login-1':
+        raise ValueError('请在 Fastone 的 login-1 节点运行此命令。')
+    uid = os.getuid()
+    if not uid or uid != os.geteuid() or os.getgid() != os.getegid():
+        raise ValueError('请使用本人的普通 Linux 登录账号执行命令。')
+    account = pwd.getpwuid(uid)
+    public = PUBLIC.lstat()
+    if not stat.S_ISDIR(public.st_mode) or public.st_uid != GATEWAY_UID or public.st_mode & 0o022:
+        raise ValueError('工作台公共目录的属主或权限异常。')
+    bundle = Path(__file__).resolve().parent
+    if bundle.parent != PUBLIC or not re.fullmatch('agent-[0-9a-f]{32}', bundle.name):
+        raise ValueError('请使用工作台显示的公共启动命令。')
+    os.umask(0o077)
+    code = None
+    if not args.reconnect:
+        if not sys.stdin.isatty():
+            raise ValueError('请在交互式终端粘贴工作台配对码。')
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', getpass.GetPassWarning)
+            code = getpass.getpass('粘贴工作台配对码后按回车（输入不显示）：').strip()
+        if not re.fullmatch('[A-Za-z0-9_-]{24}', code):
+            raise ValueError('配对码格式无效，请复制工作台显示的完整配对码。')
+    from environment_manager import ensure_manager, manager_call
+    folder=runtime_directory(Path('/tmp'),uid)
+    managed=None
+    try:managed=manager_call(folder,dict(action='status',uid=uid))
+    except (OSError,ValueError):pass
+    if args.upgrade and not managed:upgrade_agent(account)
+    managed=ensure_manager(bundle,account,GATEWAY_UID)
+    if args.upgrade and managed.get('updatable'):
+        manager_call(folder,dict(action='update',uid=uid,target=managed['latest']))
+    if args.reconnect:
+        print('个人执行端已就绪：{}（UID {}）。请刷新工作台。'.format(account.pw_name, uid))
+        return
+    claim(PUBLIC / 'environment.sock', GATEWAY_UID, code, account)
+    print('请回到工作台核对 {}（UID {}）并确认绑定。'.format(account.pw_name, uid))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (ValueError, OSError, KeyError, EOFError, getpass.GetPassWarning,
+            http.client.HTTPException) as error:
+        sys.exit('Fastone：{}'.format(error))
+    except KeyboardInterrupt:
+        sys.exit('已取消。')

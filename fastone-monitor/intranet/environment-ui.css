@@ -1,0 +1,128 @@
+#personal-environment {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.env-personal-card {border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:20px;}
+.env-personal-card>header {display:flex;gap:12px 24px;align-items:baseline;flex-wrap:wrap;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--line);}
+.env-personal-card>header h2 {font-size:21px;margin:0;}
+.env-personal-card>header p {color:var(--muted);font-size:14px;margin:0;line-height:1.6;}
+#personal-environment .env-card {background:var(--theme-subtle,var(--bg));}
+#personal-environment .env-card>header {display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;}
+#personal-environment p {margin:0;line-height:1.65;overflow-wrap:anywhere;}
+#personal-environment small {color:var(--muted);font-size:12px;line-height:1.5;font-weight:400;}
+#personal-environment .env-checks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+#personal-environment .env-check-item {padding:11px 13px;background:var(--panel);border:1px solid var(--line);border-radius:6px;}
+#personal-environment .env-check-item>div {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;}
+#personal-environment .env-check-item strong {font-weight:600;}
+#personal-environment .env-check-item p {font-size:12px;margin-top:5px;}
+#personal-environment [data-check-status] {white-space:nowrap;font-size:12px;color:var(--muted);}
+#personal-environment [data-check-status=ok] {color:var(--theme-pass,#8edcb7);}
+#personal-environment [data-check-status=warning] {color:var(--theme-warn,#efc686);}
+#personal-environment [data-check-status=blocked] {color:var(--theme-fail,#e89a9a);}
+#personal-environment .env-git-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;}
+#personal-environment .env-git-grid>section {padding:14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);}
+#personal-environment .env-git-grid h3 {font-size:15px;margin:0 0 12px;}
+#personal-environment .env-git-grid dl {grid-template-columns:repeat(2,minmax(0,1fr));font-size:13px;}
+#personal-environment .env-git-grid p {margin-top:10px;font-size:12px;}
+#personal-environment .env-check-stamp {font-size:12px;margin-bottom:12px;}
+#personal-environment .env-capabilities {padding-top:14px;margin-top:14px;border-top:1px solid var(--line);color:var(--ink);}
+#personal-environment .env-help {font-size:12px;margin-top:10px;}
+#personal-environment .env-runtime [data-runtime] {display:grid;gap:12px;}
+#personal-environment summary {cursor:pointer;font-size:14px;color:var(--ink);}
+#personal-environment .env-github form {display:grid;gap:12px;padding-top:14px;max-width:760px;}
+#personal-environment [data-github-note] {margin-top:10px;}
+@media(max-width:700px){#personal-environment .env-checks,#personal-environment .env-git-grid{grid-template-columns:minmax(0,1fr)}.env-personal-card{padding:12px}}
+#personal-environment .env-grid[hidden] { display: none; }
+#personal-environment .env-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.18fr) minmax(0,1fr);
+  gap: 16px;
+}
+#personal-environment .env-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(14px,2vw,22px);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+}
+#personal-environment h2 { margin: 0; font-size: 17px; }
+#personal-environment dl {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px 18px;
+  margin: 0;
+}
+#personal-environment dt,
+#personal-environment label,
+#personal-environment p,
+#personal-environment .env-feedback,
+#personal-environment .env-code-line span { font-size: 14px; color: var(--muted); }
+#personal-environment dd { margin: 3px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+#personal-environment [data-online="true"] { color: var(--theme-pass,#8edcb7); }
+#personal-environment [data-online="false"] { color: var(--theme-warn,#efc686); }
+#personal-environment .env-pairing:not(:empty) {
+  display: grid;
+  gap: 9px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#personal-environment .env-command {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 5px;
+  background: var(--theme-subtle,var(--bg));
+  font: 13px/1.55 var(--mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+#personal-environment .env-command-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+#personal-environment [data-env-copy] { padding: 4px 10px; font-size: 13px; }
+#personal-environment .env-code-line,
+#personal-environment .env-actions,
+#personal-environment .env-task-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+#personal-environment .env-code-line strong { color: var(--ink); font: 600 18px var(--mono); letter-spacing: .06em; }
+#personal-environment .env-pairing strong { color: var(--ink); }
+#personal-environment .env-launch { display: grid; justify-items: start; gap: 14px; }
+#personal-environment .env-task-links { width: 100%; padding-top: 12px; border-top: 1px solid var(--line); }
+#personal-environment :disabled { opacity: .65; }
+#personal-environment .env-defaults {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px 14px;
+}
+#personal-environment .env-wide { grid-column: 1/-1; }
+#personal-environment label { display: grid; gap: 5px; min-width: 0; }
+#personal-environment input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px solid var(--theme-border,#46596d);
+  border-radius: 5px;
+  background: var(--theme-surface,var(--bg));
+  color: var(--ink);
+  font: 14px/1.4 var(--mono);
+}
+#personal-environment .env-feedback:empty,
+#personal-environment .env-pairing:empty,
+#personal-environment .env-identity:empty,
+#personal-environment .env-actions:empty { display: none; }
+#personal-environment :is(button,a,input):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+@media (max-width: 860px) {
+  #personal-environment .env-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 500px) {
+  #personal-environment dl { grid-template-columns: minmax(0,1fr); }
+  #personal-environment dl>div { display: grid; grid-template-columns: minmax(8em,1fr) minmax(0,1fr); gap: 8px; }
+  #personal-environment dd { margin: 0; }
+}

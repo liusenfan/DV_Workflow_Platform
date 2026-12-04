@@ -1,0 +1,178 @@
+/* The Case catalog uses a quiet directory rail and a white reading surface. */
+html[data-theme="light"] #case-tree {
+  --ct-divider: var(--theme-line);
+  --ct-subtle: var(--theme-muted);
+  --cd-rule: var(--theme-line);
+}
+html[data-theme="light"] .cd-detail { --cd-rule: var(--theme-line); }
+html[data-theme="light"] :is(.ct-bar, .ct-table th, .cd-table th, .cd-table thead tr,
+    .cd-toolbar, .cd-code-block figcaption, .cd-code-gutter) {
+  background: var(--theme-subtle);
+  color: var(--theme-muted);
+}
+html[data-theme="light"] .ct-nav { background: var(--theme-bg); }
+html[data-theme="light"] :is(.ct-source, .ct-nav-head, .ct-folder-row, .ct-scope,
+    .ct-table td, .cd-name, .cd-meta code, .cd-description > p, .cd-code h2,
+    .cd-code-block figcaption span:first-child, .cd-code-text, .cd-stage span,
+    .cd-time time, .cd-evidence h3, .cd-fields dd code) { color: var(--theme-ink); }
+html[data-theme="light"] :is(.ct-source svg, .ct-search svg, .ct-dir svg,
+    .ct-location, .ct-verdict, .cd-description, .cd-description-preview, .cd-reason),
+html[data-theme="light"] #case-tree :is(.cd-time, .cd-job, .cd-stage) small {
+  color: var(--theme-muted);
+}
+html[data-theme="light"] .ct-verdict.is-pass { color: var(--theme-pass); }
+html[data-theme="light"] .ct-verdict.is-fail { color: var(--theme-fail); }
+html[data-theme="light"] .ct-table :is(th, td) { border-color: var(--theme-line); }
+html[data-theme="light"] :is(.ct-folder-row:hover, .ct-table tbody tr:hover,
+    .cd-run:hover, .cd-run:has([aria-expanded=true]), .cd-toggle:hover) {
+  background: var(--theme-subtle);
+}
+html[data-theme="light"] .ct-folder-row:has(.ct-dir[aria-current=true]) {
+  background: var(--theme-accent-bg);
+  box-shadow: inset 2px 0 var(--theme-accent);
+}
+html[data-theme="light"] .ct-dir[aria-current=true] :is(.ct-name, svg) { color: var(--theme-accent); }
+html[data-theme="light"] :is(.ct-search, .ct-mobile-dir select, .cd-heading .btn, .cd-filter select),
+html[data-theme="light"] #case-tree .ct-browser .btn {
+  color: var(--theme-ink);
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+}
+html[data-theme="light"] .ct-search input::placeholder { color: var(--theme-muted); }
+html[data-theme="light"] .ct-search:focus-within {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 1px var(--theme-accent);
+}
+html[data-theme="light"] #case-tree :is(a, button, summary, select, .cd-code-scroll):focus-visible {
+  outline-color: var(--theme-accent);
+}
+html[data-theme="light"] #case-tree :is(.ct-browser .btn, .cd-heading .btn, .cd-filter select):hover {
+  background: var(--theme-accent-bg);
+}
+html[data-theme="light"] .cd-code-block { background: var(--theme-surface); }
+html[data-theme="light"] .cd-evidence {
+  color: var(--theme-ink);
+  background: var(--theme-bg);
+  box-shadow: inset 2px 0 var(--theme-accent);
+}
+html[data-theme="light"] :is(.ct-table-scroll, .cd-code-scroll, .rn-scroll) {
+  scrollbar-color: var(--theme-border) transparent;
+}
+
+/* Keep the node graphs, legend and meters on the same three semantic inks. */
+html[data-theme="light"] #resource-monitor {
+  --rn-cpu: var(--theme-pass);
+  --rn-memory: var(--theme-accent);
+  --rn-allocation: var(--theme-warn);
+  --rn-rule: var(--theme-line);
+}
+html[data-theme="light"] :is(.rn-toolbar h2, .rn-card-head h2, .rn-meter strong, .rn-facts dd,
+    .rn-trends h3, .rn-section-head h3, .rn-table td) { color: var(--theme-ink); }
+html[data-theme="light"] :is(.rn-meter label, .rn-meter > span:first-child, .rn-table th) {
+  color: var(--theme-muted);
+}
+html[data-theme="light"] .rn-error { color: var(--theme-warn); }
+html[data-theme="light"] a.rn-card:hover {
+  background: var(--theme-raised);
+  border-color: var(--theme-accent);
+}
+html[data-theme="light"] a.rn-card:focus-visible { outline-color: var(--theme-accent); }
+html[data-theme="light"] .rn-state {
+  background: var(--theme-surface);
+  color: var(--theme-pass);
+  border-color: currentColor;
+}
+html[data-theme="light"] .rn-state:is([data-tone=warn], .warn) { color: var(--theme-warn); }
+html[data-theme="light"] .rn-meter progress { background: var(--theme-line); }
+html[data-theme="light"] .rn-meter progress::-webkit-progress-bar { background: var(--theme-line); }
+html[data-theme="light"] svg.rn-spark {
+  border-color: var(--theme-border);
+  background: linear-gradient(to bottom, transparent 48%, var(--theme-line) 50%, transparent 52%);
+}
+html[data-theme="light"] :is(.rn-scope, .rn-table th, .rn-table tbody tr:hover, .rn-dialog pre) {
+  background: var(--theme-subtle);
+}
+html[data-theme="light"] .rn-scope button[aria-pressed=true] {
+  color: var(--theme-accent);
+  background: var(--theme-accent-bg);
+}
+html[data-theme="light"] .rn-table :is(th, td) { border-color: var(--theme-line); }
+html[data-theme="light"] .rn-btn {
+  background: var(--theme-surface);
+  color: var(--theme-accent);
+  border-color: var(--theme-border);
+}
+html[data-theme="light"] .rn-btn.rn-danger { color: var(--theme-fail); border-color: currentColor; }
+html[data-theme="light"] .rn-dialog { background: var(--theme-surface); }
+html[data-theme="light"] .rn-dialog pre { color: var(--theme-ink); }
+
+/* Project bugs and report dialogs share the form and table surfaces. */
+html[data-theme="light"] #native-bugs :is(input, select, button) {
+  color: var(--theme-ink);
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+}
+html[data-theme="light"] #native-bugs button:hover { border-color: var(--theme-accent); }
+html[data-theme="light"] #native-bugs :is(.pb-stat, td button) {
+  background: transparent;
+  color: var(--theme-accent);
+}
+html[data-theme="light"] #native-bugs :is(#pb-create, button[type="submit"]) {
+  background: var(--theme-accent-bg);
+  border-color: var(--theme-border);
+  color: var(--theme-accent);
+}
+html[data-theme="light"] #native-bugs #pb-detail pre { color: var(--theme-ink); background: var(--theme-subtle); }
+html[data-theme="light"] .rh {
+  --rh-accent: var(--theme-accent);
+  --rh-green: var(--theme-pass);
+  --rh-line: var(--theme-line);
+}
+html[data-theme="light"] .rh-nav button:hover { color: var(--theme-ink); background: var(--theme-subtle); }
+html[data-theme="light"] .rh-nav button[aria-current=page] {
+  color: var(--theme-accent);
+  background: var(--theme-accent-bg);
+  box-shadow: inset 0 -2px var(--theme-accent);
+}
+html[data-theme="light"] .rh-tools .btn:last-child { color: var(--theme-accent); border-color: var(--theme-border); }
+html[data-theme="light"] .rh-author input { accent-color: var(--theme-accent); }
+html[data-theme="light"] :is(.rh-form input, .rh-form textarea, .rh-form select, .rh-tools select) {
+  background: var(--theme-surface);
+  color: var(--theme-ink);
+  border-color: var(--theme-border);
+}
+html[data-theme="light"] .rh-summary strong { color: var(--theme-ink); }
+html[data-theme="light"] :is(.rh-summary code, .rh-case b, .rh-found) { color: var(--theme-accent); }
+html[data-theme="light"] .rh-case { background: var(--theme-subtle); }
+html[data-theme="light"] .rh-case progress { accent-color: var(--theme-accent); background: var(--theme-line); }
+html[data-theme="light"] .rh-case progress::-webkit-progress-bar { background: var(--theme-line); }
+html[data-theme="light"] .rh-case progress::-webkit-progress-value { background: var(--theme-accent); }
+html[data-theme="light"] .rh-case progress::-moz-progress-bar { background: var(--theme-accent); }
+html[data-theme="light"] .rh-closed { color: var(--theme-pass); }
+html[data-theme="light"] .rh-open { color: var(--theme-warn); }
+html[data-theme="light"] .rh-chart { background: var(--theme-surface); }
+html[data-theme="light"] .rh-grid line { stroke: var(--theme-line); }
+html[data-theme="light"] .rh-grid text { fill: var(--theme-muted); }
+html[data-theme="light"] .rh-result[data-verdict=fail] { color: var(--theme-fail); }
+
+/* The chart's standalone export keeps its own palette. */
+html[data-theme="light"] .bc-view {
+  --bc-line: var(--theme-line);
+  --bc-grid: var(--theme-line);
+  --bc-guide: var(--theme-muted);
+  --bc-muted: var(--theme-muted);
+  --bc-found: var(--theme-accent);
+  --bc-closed: var(--theme-pass);
+  --bc-plot: var(--theme-surface);
+  color: var(--theme-ink);
+}
+html[data-theme="light"] .bc-trend { background: var(--bc-plot); }
+html[data-theme="light"] .bc-plot svg text { fill: var(--bc-muted); }
+html[data-theme="light"] .bc-inspect { background: var(--theme-subtle); }
+html[data-theme="light"] :is(.bc-inspect p, .bc-dist span, .bc-mod small) { color: var(--bc-muted); }
+html[data-theme="light"] .bc-dist .bc-mod { border-color: var(--bc-line); }
+html[data-theme="light"] .bc-view button {
+  background: var(--theme-surface);
+  color: var(--theme-accent);
+  border-color: var(--theme-border);
+}

@@ -1,0 +1,15 @@
+html[data-theme="light"] body[data-page="login"] { background: var(--theme-bg); }
+html[data-theme="light"] :is(.login,.management) {
+  background: var(--theme-surface); border-color: var(--theme-line); box-shadow: 0 8px 36px #283b3410;
+}
+html[data-theme="light"] :is(a,.mark,.brand b,#message) { color: var(--theme-accent); }
+html[data-theme="light"] :is(p,small,.tabs button) { color: var(--theme-muted); }
+html[data-theme="light"] :is(.tabs,td,th) { border-color: var(--theme-line); }
+html[data-theme="light"] th { background: var(--theme-subtle); }
+html[data-theme="light"] :is(input,select,button) {
+  background: var(--theme-surface); color: var(--theme-ink); border-color: var(--theme-border);
+}
+html[data-theme="light"] .tabs [aria-pressed="true"] { color: var(--theme-accent); border-color: var(--theme-accent); }
+html[data-theme="light"] button.primary { background: var(--theme-accent); color: white; border-color: var(--theme-accent); }
+html[data-theme="light"] .management .delete-member { color: var(--theme-fail); }
+html[data-theme="light"] :is(button,a,input,select):focus-visible { outline-color: var(--theme-accent); }
