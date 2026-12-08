@@ -24,3 +24,25 @@ test('standalone HTML contains only filtered evidence and no runtime dependencie
  assert.ok(!/<script|<iframe|<link|<img|window\.print|https?:\/\//i.test(document));
  assert.ok(document.includes('123&#60;script&#62;'));
 });
+test('export index resolves every filtered execution to its own detail or result row',()=>{
+ const repeated={...rows[0],name:'same_<case>',id:'legacy-shared-id'};
+ const snapshot={...data,rows:[{...repeated,seeds:{gseed:'11',sseed:'21'}},{...repeated,seeds:{gseed:'12',sseed:'22'}},{...repeated,env:'rvcore_dv',module:'lsu',seeds:{gseed:'13',sseed:'23'}},rows[1],rows[3]]};
+ for(const mode of ['ALL','FAIL','PASS','UNKNOWN']){
+  for(const module of ['ALL','bach_dv / ts','rvcore_dv / lsu']){
+   const model=context.regressionPrintModel(snapshot,mode,module),html=context.regressionExportDocument(snapshot,model,''),index=html.match(/<aside[\s\S]*?<\/aside>/)[0];
+   const links=[...index.matchAll(/href="#(rp-case-[^"]+)"/g)].map(m=>m[1]);
+   assert.equal(links.length,model.rows.length);assert.equal(new Set(links).size,links.length);
+   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
+   for(const match of index.matchAll(/href="#([^"]+)"/g))assert.ok(ids.includes(match[1]),'broken index target '+match[1]);
+   const ordered=model.groups.flatMap(g=>g.rows);
+   for(const [i,anchor] of links.entries()){
+    const target=html.match(new RegExp('<(article|tr)[^>]*id="'+anchor+'"[^>]*>([\\s\\S]*?)</\\1>'));
+    assert.ok(target);assert.equal(target[1],ordered[i].status==='FAIL'||mode!=='ALL'?'article':'tr');
+    assert.ok(target[2].includes(ordered[i].name.replace('<','&lt;').replace('>','&gt;')));
+    if(ordered[i].seeds)assert.ok(target[2].includes(ordered[i].seeds.gseed));
+   }
+   if(!model.rows.length)assert.ok(index.includes('当前筛选没有 Case'));
+   if(mode==='FAIL'&&module==='bach_dv / ts'){assert.ok(index.includes('gseed 11'));assert.ok(index.includes('gseed 12'));assert.ok(!index.includes('gseed 13'));assert.ok(!index.includes('pass_ts'))}
+  }
+ }
+});

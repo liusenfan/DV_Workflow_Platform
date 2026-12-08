@@ -13,6 +13,22 @@ function regressionPrintModel(data,mode='ALL',module='ALL'){
   }
   return {rows,counts,groups:[...groups.values()].sort((a,b)=>b.counts.FAIL-a.counts.FAIL||a.name.localeCompare(b.name)),mode,module};
 }
+// Ordinal anchors keep repeated names, seeds and legacy instance IDs distinct.
+function regressionPrintAnchor(groupIndex,rowIndex){return 'rp-case-'+(groupIndex+1)+'-'+(rowIndex+1)}
+function regressionPrintIndexHtml(model){
+  const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const label=s=>({UNRUN:'未执行',UNKNOWN:'待核对'}[s]||s);
+  let ordinal=0;
+  const groups=model.groups.map((group,groupIndex)=>{
+    const names=new Map();for(const row of group.rows)names.set(row.name,(names.get(row.name)||0)+1);
+    return '<details class="rp-index-group" open><summary><span>'+e(group.name)+'</span><small>'+group.rows.length+'</small></summary><ol>'+group.rows.map((row,rowIndex)=>{
+      const status=regressionPrintStatus(row),number=++ordinal;
+      const seeds=names.get(row.name)>1?'<small class="rp-index-seeds">gseed '+e(row.seeds?.gseed??'未记录')+' · sseed '+e(row.seeds?.sseed??'未记录')+'</small>':'';
+      return '<li><a href="#'+regressionPrintAnchor(groupIndex,rowIndex)+'"><span class="rp-index-number">'+String(number).padStart(2,'0')+'</span><span class="rp-index-name">'+e(row.name)+seeds+'</span><span class="rp-status rp-'+status+'">'+label(status)+'</span></a></li>';
+    }).join('')+'</ol></details>';
+  }).join('');
+  return '<aside class="rp-index"><details class="rp-index-panel" open><summary class="rp-index-heading"><strong>Case 索引</strong><span>'+model.rows.length+' 个实例</span></summary><nav class="rp-index-content" aria-label="报告 Case 索引"><div class="rp-index-shortcuts"><a href="#rp-report-top">报告概览</a><a href="#rp-distribution">Case 分布</a></div>'+groups+(!model.rows.length?'<p class="rp-index-empty">当前筛选没有 Case</p>':'')+'</nav></details></aside>';
+}
 function regressionPrintHtml(data,model){
   const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const labels={ALL:'完整回归报告',FAIL:'FAIL 分析报告',PASS:'PASS 结果报告',UNRUN:'未执行报告',UNKNOWN:'待核对报告'};
@@ -32,16 +48,17 @@ function regressionPrintHtml(data,model){
   html+='<p class="rp-caption">提交人 '+value(data.owner)+' · 开始 '+time(env.start)+'（北京时间） · '+e(model.module==='ALL'?'全部模块':model.module)+' · 本次导出 '+model.rows.length+' / 本轮 '+(data.rows||[]).length+' 个执行实例</p>';
   html+='<section class="rp-section"><h2>本轮版本与执行环境</h2><dl class="rp-versions">'+field('DV 提交',version('dv'))+field('RTL 提交',version('rtl'))+field('DV 工作树',changes('dv'))+field('RTL 工作树',changes('rtl'))+field('执行工作区',env.executionWorkspace||env.workspace)+field('调度资源',[env.node,env.partition,env.cores&&env.cores+' 核'].filter(Boolean).join(' · '))+'</dl><pre class="rp-command">'+value(data.submission)+'</pre><p class="rp-note">版本优先使用本轮运行快照；仅有提交锁定版本时单独标注。复现需匹配以上提交、已跟踪差异及运行配置，未归档内容不能由提交号还原。</p></section>';
   if(data.exact===false||data.warnings?.length)html+='<p class="rp-warning">'+e(['本轮清单可能不完整，以下仅统计已关联实例。',...(data.warnings||[])].join(' '))+'</p>';
-  html+='<section class="rp-section"><h2>Case 分布'+(model.mode==='ALL'?'':' · 当前筛选')+'</h2><div class="rp-metrics">'+Object.entries(model.counts).map(([k,n])=>'<div>'+chip(k)+'<strong>'+n+'</strong></div>').join('')+'</div>'+bars(model.counts,model.rows.length)+'<p class="rp-note">按执行实例计数：同一 Case 的不同种子、生成轮次和重复运行分别保留；不按名称合并。</p>';
+  html+='<section class="rp-section" id="rp-distribution"><h2>Case 分布'+(model.mode==='ALL'?'':' · 当前筛选')+'</h2><div class="rp-metrics">'+Object.entries(model.counts).map(([k,n])=>'<div>'+chip(k)+'<strong>'+n+'</strong></div>').join('')+'</div>'+bars(model.counts,model.rows.length)+'<p class="rp-note">按执行实例计数：同一 Case 的不同种子、生成轮次和重复运行分别保留；不按名称合并。</p>';
   html+='<table class="rp-modules"><thead><tr><th>模块 / 环境</th><th>实例</th><th>PASS</th><th>FAIL</th><th>未执行</th><th>待核对</th><th>分布</th></tr></thead><tbody>'+model.groups.map(g=>'<tr><th>'+e(g.name)+'</th><td>'+g.rows.length+'</td>'+Object.values(g.counts).map(n=>'<td>'+n+'</td>').join('')+'<td>'+bars(g.counts,g.rows.length)+'</td></tr>').join('')+'</tbody></table></section>';
   if(!model.rows.length)html+='<p class="rp-empty">本轮没有符合当前筛选的 Case。</p>';
-  for(const group of model.groups){
+  for(const [groupIndex,group] of model.groups.entries()){
+    const entries=group.rows.map((row,rowIndex)=>({row,anchor:regressionPrintAnchor(groupIndex,rowIndex),evidence:regressionPrintStatus(row)==='FAIL'||model.mode!=='ALL'}));
     html+='<section class="rp-section rp-group"><h2>'+e(group.name)+' <small>'+group.rows.length+' 个执行实例</small></h2>';
-    html+='<table class="rp-cases"><thead><tr><th>Case / 定义位置</th><th>结果</th><th>GEN / REF / RTL</th><th>gseed / sseed</th><th>耗时</th></tr></thead><tbody>'+group.rows.map(r=>'<tr><td><strong>'+e(r.name)+'</strong><small>'+value(r.path)+'</small><small>生成轮次 '+value(r.generation)+' · 重复 '+value(r.iteration)+' · 实例 '+value(r.id)+'</small></td><td>'+chip(regressionPrintStatus(r))+'</td><td>'+e((r.stages||[]).join(' / ')||'未记录')+'</td><td class="rp-seeds">'+value(r.seeds?.gseed)+' / '+value(r.seeds?.sseed)+'</td><td>'+minutes(r.durationSeconds)+'</td></tr>').join('')+'</tbody></table>';
+    html+='<table class="rp-cases"><thead><tr><th>Case / 定义位置</th><th>结果</th><th>GEN / REF / RTL</th><th>gseed / sseed</th><th>耗时</th></tr></thead><tbody>'+entries.map(({row:r,anchor,evidence})=>'<tr'+(evidence?'':' id="'+anchor+'"')+'><td><strong>'+e(r.name)+'</strong><small>'+value(r.path)+'</small><small>生成轮次 '+value(r.generation)+' · 重复 '+value(r.iteration)+' · 实例 '+value(r.id)+'</small></td><td>'+chip(regressionPrintStatus(r))+'</td><td>'+e((r.stages||[]).join(' / ')||'未记录')+'</td><td class="rp-seeds">'+value(r.seeds?.gseed)+' / '+value(r.seeds?.sseed)+'</td><td>'+minutes(r.durationSeconds)+'</td></tr>').join('')+'</tbody></table>';
     // Failure explanations are already canonical. Do not infer a new root cause here.
-    for(const r of group.rows.filter(r=>regressionPrintStatus(r)==='FAIL'||model.mode!=='ALL')){
+    for(const {row:r,anchor} of entries.filter(entry=>entry.evidence)){
       const d=r.diagnosis||{},a=d.analysis||{};
-      html+='<article class="rp-evidence"><h3>'+chip(regressionPrintStatus(r))+' '+e(r.name)+'</h3><p class="rp-caption">'+value(r.path)+' · 实例 '+value(r.id)+'</p>';
+      html+='<article class="rp-evidence" id="'+anchor+'"><h3>'+chip(regressionPrintStatus(r))+' '+e(r.name)+'</h3><p class="rp-caption">'+value(r.path)+' · 实例 '+value(r.id)+'</p>';
       if(r.reason||d.stage||d.dut)html+='<p>'+e([d.stage,r.reason,d.dut&&'DUT '+d.dut].filter(Boolean).join(' · '))+'</p>';
       if(a.finding)html+='<p><strong>初步定位：</strong>'+e(a.finding)+'</p>';
       if(a.facts?.length)html+='<ul>'+a.facts.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul>';
@@ -60,7 +77,7 @@ function regressionPrintHtml(data,model){
 }
 function regressionExportDocument(data,model,css){
   const title=('回归 #'+data.job+' · '+model.mode).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>'+title+'</title><style>'+css+'\n:root{--ink:#25343b;--muted:#596b73;--line:#cdd6d8;--panel:#fff;--bg:#f3f5f4;--theme-subtle:#f3f5f4;--mono:ui-monospace,Consolas,monospace}*{box-sizing:border-box}body{margin:0;padding:24px;background:#f3f5f4;color:var(--ink)}main{max-width:1240px;margin:auto}.rp-paper{box-shadow:0 3px 15px #243a4610}@media(max-width:760px){body{padding:10px}}</style></head><body><main><article class="rp-paper">'+regressionPrintHtml(data,model)+'</article></main></body></html>';
+  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>'+title+'</title><style>'+css+'\n:root{--ink:#25343b;--muted:#596b73;--line:#cdd6d8;--panel:#fff;--bg:#f3f5f4;--theme-subtle:#f3f5f4;--mono:ui-monospace,Consolas,monospace}*{box-sizing:border-box}body{margin:0;padding:24px;background:#f3f5f4;color:var(--ink)}.rp-paper{box-shadow:0 3px 15px #243a4610}@media(max-width:760px){body{padding:10px}}</style></head><body><div class="rp-export-layout">'+regressionPrintIndexHtml(model)+'<main><article class="rp-paper" id="rp-report-top">'+regressionPrintHtml(data,model)+'</article></main></div></body></html>';
 }
 function mountRegressionPrint(root,id,back,owner=''){
   const controller=new AbortController();let data,disposed=false;const urls=new Set();
