@@ -234,6 +234,29 @@ function opsTable(head,rows){
   return '<div class="scroll"><table><thead><tr>'+head.map(h=>'<th>'+escapeHtml(h)+'</th>').join('')+
     '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
+function recentTaskInfo(r,source){
+  const command=String(r.command||''),words=command.trim().split(/\s+/);
+  const cgen=words[0]==='cgen'&&['sim','sim_batch','sim_only','run','gen','run_batch'].includes(words[1]);
+  const single=words[0]==='case-run'&&words[1]==='single';
+  const name=(cgen||single)&&words[2]?words[2]:command||'未记录任务名';
+  const kind=cgen&&words[1].endsWith('_batch')?'Batch':cgen||single?'单 Case':'';
+  return '<div class="w3-task-name">'+escapeHtml(name)+'</div><div class="w3-task-meta">'+
+    '<span class="w3-job">'+escapeHtml(r.job?'#'+r.job:'未分配作业号')+'</span><span>'+escapeHtml(r.owner)+'</span>'+
+    (kind?'<span class="w3-task-kind">'+kind+'</span>':'')+'</div>'+
+    (command&&command!==name?'<code class="w3-task-command">'+escapeHtml(command)+'</code>':'')+
+    (source?'<div class="w3-task-source">'+source+'</div>':'');
+}
+function recentTaskTime(stamp){
+  const [date,time]=opsTime(stamp).split(' ');
+  return '<span class="w3-task-time">'+escapeHtml(date)+'<small>'+escapeHtml(time||'')+'</small></span>';
+}
+function recentTaskTable(head,rows){
+  const columns=['task','cores','state','progress','diagnosis','time','actions'];
+  return '<div class="w3-runs"><table aria-label="最近回归任务"><colgroup>'+columns.map(c=>'<col class="w3-col-'+c+'">').join('')+
+    '</colgroup><thead><tr>'+head.map((h,i)=>'<th scope="col" class="w3-cell-'+columns[i]+'">'+escapeHtml(h)+'</th>').join('')+
+    '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((cell,i)=>'<td class="w3-cell-'+columns[i]+'" data-label="'+escapeHtml(head[i])+'">'+
+      (i===6?'<div class="w3-task-actions">'+cell+'</div>':cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+}
 function initialAnalysis(a,open=false,key=''){
   if(!a?.finding)return '';
   const facts=(a.facts||[]).map(f=>'<li>'+escapeHtml(f)+'</li>').join('');
@@ -289,7 +312,8 @@ function mountOperations(page){
   panel.innerHTML=(recent?'<div id="ops-preview"></div>':'')+section(plan?'工作台定时任务':recent?'最近回归任务':history?'运行历史':page==='mine'?'我的任务':'任务列表',
     plan?'plan':'list','<div id="ops-rows"></div><p class="empty" role="status" id="ops-status"></p>',
     plan?'<button id="ops-new" class="btn">新建定时任务</button>':filters+(page==='tasks'?'<button id="ops-adopt" class="btn">接管我的 Slurm 作业</button>':''))+(plan?'<div id="ops-native"></div>':'');
-  const head=history?['提交人','Slurm ID','用例 / 批次','工作区','核数','Slurm 状态','执行进度','提交时间','结果','运行诊断','详情']:
+  if(recent)node('ops-rows').closest('section').classList.add('w3-recent');
+  const head=history?['提交人','Slurm ID','用例 / 批次','工作区','核数','Slurm 状态','执行进度','提交时间','结果','运行诊断','详情']:recent?['任务信息','核数','状态','进度 / 结果','运行诊断','提交时间','操作']:
     ['提交人','Slurm ID','用例 / 批次','核数','状态','进度 / 结果','运行诊断','提交时间','操作'];
   let seq=0,entries=[],busy=false,note='';
   function taskTable(data){
@@ -307,12 +331,15 @@ function mountOperations(page){
         escapeHtml(r.cores),escapeHtml(r.state),jobProgress(r),escapeHtml(opsTime(r.time)),escapeHtml(r.result||'无判定'),diagnosis,controls.join(' ')];
       if(r.manage&&r.job&&!r.finished)controls.push(btn('stop','停止'));
       if(r.manage&&r.job&&recent)controls.push(btn('delete','删除'));
+      if(recent)return [recentTaskInfo(r,source),escapeHtml(r.cores),'<span class="w3-task-state" data-state="'+escapeHtml(r.state)+'" data-result="'+escapeHtml(r.result||'')+'">'+escapeHtml(r.state)+'</span>',
+        r.caseProgress?jobProgress(r):r.result?escapeHtml(r.result):jobProgress(r),diagnosis,recentTaskTime(r.time),controls.join('')];
       return [escapeHtml(r.owner),escapeHtml(r.job||'—'),escapeHtml(r.command)+(source?'<br>'+source:''),escapeHtml(r.cores),escapeHtml(r.state),
         r.caseProgress?jobProgress(r):r.result?escapeHtml(r.result):jobProgress(r),diagnosis,escapeHtml(opsTime(r.time)),controls.join(' ')];
     });
     const rendered=new Map(entries.map((r,i)=>[r,rows[i]]));
     const grouped=groupScheduleRows(entries),plain=grouped.filter(r=>r.type!=='schedule');
-    node('ops-rows').innerHTML=rows.length?(plain.length?opsTable(head,plain.map(r=>rendered.get(r))):'')+grouped.filter(r=>r.type==='schedule').map(g=>scheduleGroupHtml(g,opsTable(head,g.rounds.map(r=>rendered.get(r))),expanded.has(g.schedule.id))).join(''):'<p class="empty">'+(data.offline.length?'未取得任务记录。':'暂无符合条件的任务。')+'</p>';
+    const table=recent?recentTaskTable:opsTable;
+    node('ops-rows').innerHTML=rows.length?(plain.length?table(head,plain.map(r=>rendered.get(r))):'')+grouped.filter(r=>r.type==='schedule').map(g=>scheduleGroupHtml(g,table(head,g.rounds.map(r=>rendered.get(r))),expanded.has(g.schedule.id))).join(''):'<p class="empty">'+(data.offline.length?'未取得任务记录。':'暂无符合条件的任务。')+'</p>';
     return data.offline.length?'执行端暂不可用，显示已同步快照：'+data.offline.join('、'):data.updating?'正在后台更新任务，先显示已同步快照。':'';
   }
   const states={draft:'草稿',paused:'已暂停后续轮次',waiting:'待执行',running:'本轮运行中',dispatching:'正在提交',blocked:'未执行 / 待处理',finished:'已完成',cancelled:'已停止后续轮次'};
