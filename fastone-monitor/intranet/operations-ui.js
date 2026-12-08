@@ -250,9 +250,9 @@ function recentTaskTime(stamp){
   const [date,time]=opsTime(stamp).split(' ');
   return '<span class="w3-task-time">'+escapeHtml(date)+'<small>'+escapeHtml(time||'')+'</small></span>';
 }
-function recentTaskTable(head,rows){
+function recentTaskTable(head,rows,label='最近回归任务'){
   const columns=['task','cores','state','progress','diagnosis','time','actions'];
-  return '<div class="w3-runs"><table aria-label="最近回归任务"><colgroup>'+columns.map(c=>'<col class="w3-col-'+c+'">').join('')+
+  return '<div class="w3-runs"><table aria-label="'+escapeHtml(label)+'"><colgroup>'+columns.map(c=>'<col class="w3-col-'+c+'">').join('')+
     '</colgroup><thead><tr>'+head.map((h,i)=>'<th scope="col" class="w3-cell-'+columns[i]+'">'+escapeHtml(h)+'</th>').join('')+
     '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((cell,i)=>'<td class="w3-cell-'+columns[i]+'" data-label="'+escapeHtml(head[i])+'">'+
       (i===6?'<div class="w3-task-actions">'+cell+'</div>':cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
@@ -307,13 +307,14 @@ function mountOperations(page){
   if(!panel)return;
   const plan=page==='plan', recent=page==='w3', admin=document.body.dataset.role==='admin';
   const history=page==='history';
+  const mergedTasks=recent||page==='tasks';
   const filters=page==='mine'?'':'<label>显示 <select id="ops-scope"><option value="mine">我的任务</option><option value="all">所有人的任务</option></select></label>';
   const node=id=>panel.querySelector('#'+id);
   panel.innerHTML=(recent?'<div id="ops-preview"></div>':'')+section(plan?'工作台定时任务':recent?'最近回归任务':history?'运行历史':page==='mine'?'我的任务':'任务列表',
     plan?'plan':'list','<div id="ops-rows"></div><p class="empty" role="status" id="ops-status"></p>',
     plan?'<button id="ops-new" class="btn">新建定时任务</button>':filters+(page==='tasks'?'<button id="ops-adopt" class="btn">接管我的 Slurm 作业</button>':''))+(plan?'<div id="ops-native"></div>':'');
-  if(recent)node('ops-rows').closest('section').classList.add('w3-recent');
-  const head=history?['提交人','Slurm ID','用例 / 批次','工作区','核数','Slurm 状态','执行进度','提交时间','结果','运行诊断','详情']:recent?['任务信息','核数','状态','进度 / 结果','运行诊断','提交时间','操作']:
+  if(mergedTasks)node('ops-rows').closest('section').classList.add('w3-recent');
+  const head=history?['提交人','Slurm ID','用例 / 批次','工作区','核数','Slurm 状态','执行进度','提交时间','结果','运行诊断','详情']:mergedTasks?['任务信息','核数','状态','进度 / 结果','运行诊断','提交时间','操作']:
     ['提交人','Slurm ID','用例 / 批次','核数','状态','进度 / 结果','运行诊断','提交时间','操作'];
   let seq=0,entries=[],busy=false,note='';
   function taskTable(data){
@@ -331,14 +332,14 @@ function mountOperations(page){
         escapeHtml(r.cores),escapeHtml(r.state),jobProgress(r),escapeHtml(opsTime(r.time)),escapeHtml(r.result||'无判定'),diagnosis,controls.join(' ')];
       if(r.manage&&r.job&&!r.finished)controls.push(btn('stop','停止'));
       if(r.manage&&r.job&&recent)controls.push(btn('delete','删除'));
-      if(recent)return [recentTaskInfo(r,source),escapeHtml(r.cores),'<span class="w3-task-state" data-state="'+escapeHtml(r.state)+'" data-result="'+escapeHtml(r.result||'')+'">'+escapeHtml(r.state)+'</span>',
+      if(mergedTasks)return [recentTaskInfo(r,source),escapeHtml(r.cores),'<span class="w3-task-state" data-state="'+escapeHtml(r.state)+'" data-result="'+escapeHtml(r.result||'')+'">'+escapeHtml(r.state)+'</span>',
         r.caseProgress?jobProgress(r):r.result?escapeHtml(r.result):jobProgress(r),diagnosis,recentTaskTime(r.time),controls.join('')];
       return [escapeHtml(r.owner),escapeHtml(r.job||'—'),escapeHtml(r.command)+(source?'<br>'+source:''),escapeHtml(r.cores),escapeHtml(r.state),
         r.caseProgress?jobProgress(r):r.result?escapeHtml(r.result):jobProgress(r),diagnosis,escapeHtml(opsTime(r.time)),controls.join(' ')];
     });
     const rendered=new Map(entries.map((r,i)=>[r,rows[i]]));
     const grouped=groupScheduleRows(entries),plain=grouped.filter(r=>r.type!=='schedule');
-    const table=recent?recentTaskTable:opsTable;
+    const table=mergedTasks?(head,rows)=>recentTaskTable(head,rows,recent?'最近回归任务':'任务列表'):opsTable;
     node('ops-rows').innerHTML=rows.length?(plain.length?table(head,plain.map(r=>rendered.get(r))):'')+grouped.filter(r=>r.type==='schedule').map(g=>scheduleGroupHtml(g,table(head,g.rounds.map(r=>rendered.get(r))),expanded.has(g.schedule.id))).join(''):'<p class="empty">'+(data.offline.length?'未取得任务记录。':'暂无符合条件的任务。')+'</p>';
     return data.offline.length?'执行端暂不可用，显示已同步快照：'+data.offline.join('、'):data.updating?'正在后台更新任务，先显示已同步快照。':'';
   }

@@ -34,11 +34,11 @@
 @media(max-width:1050px){.nreg-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.nreg-form{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}.nreg-table :is(th,td){padding:7px 8px}}
 
-/* W3 recent runs: one task identity column, with no horizontal scrolling. */
+/* Task list and W3 recent runs share one task identity column without horizontal scrolling. */
 .w3-recent>.section-head{flex-wrap:wrap}.w3-recent>.section-head :is(h2,label){white-space:nowrap}
 .w3-runs{container-type:inline-size;min-width:0}
 .w3-runs table{width:100%;table-layout:fixed;white-space:normal;font-size:13px;line-height:1.55}
-.w3-runs .w3-col-task{width:28%}.w3-runs .w3-col-cores{width:48px}.w3-runs .w3-col-state{width:86px}
+.w3-runs .w3-col-task{width:28%}.w3-runs .w3-col-cores{width:48px}.w3-runs .w3-col-state{width:110px}
 .w3-runs .w3-col-progress{width:19%}.w3-runs .w3-col-time{width:104px}.w3-runs .w3-col-actions{width:88px}
 .w3-runs :is(th,td){padding:16px 10px;vertical-align:top;overflow-wrap:anywhere;white-space:normal}
 .w3-runs th{padding-block:11px;font-size:12px;font-weight:500}
@@ -50,7 +50,7 @@
 .w3-task-kind{padding:0 5px;border:1px solid var(--line);border-radius:3px;font-size:11px;white-space:nowrap}
 .w3-runs .w3-task-command{display:block;margin-top:9px;color:var(--muted);font:12px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .w3-task-source{margin-top:7px}.w3-task-source .empty{display:block;padding:0;border:0;font-size:12px}
-.w3-task-state{display:inline-block;padding:3px 6px;border-radius:4px;background:var(--theme-subtle,var(--panel));font-size:11px;font-weight:500;white-space:nowrap}
+.w3-task-state{display:inline-block;box-sizing:border-box;max-width:100%;padding:3px 6px;border-radius:4px;background:var(--theme-subtle,var(--panel));font-size:11px;font-weight:500;white-space:normal}
 .w3-task-state[data-state=PENDING]{color:var(--theme-warn,#c8b482)}
 .w3-task-state:is([data-state=RUNNING],[data-state=CONFIGURING],[data-state=COMPLETING]){color:var(--blue)}
 .w3-task-state[data-state=FAILED],.w3-task-state[data-result=FAIL]{color:var(--theme-fail,#e39797)}
